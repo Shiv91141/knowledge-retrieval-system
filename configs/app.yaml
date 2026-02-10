@@ -1,0 +1,16 @@
+# Application Runtime Configuration
+server:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+
+retrieval:
+  top_k: 5
+  rerank_top_k: 10
+  chunk_size: 512
+  chunk_overlap: 50
+
+data:
+  raw_path: "./data/raw"
+  processed_path: "./data/processed"
+  embeddings_path: "./data/embeddings"
