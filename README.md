@@ -40,3 +40,23 @@ A comprehensive system for document ingestion, dense vector retrieval, and answe
 ## Development
 
 See individual module documentation for detailed usage.
+
+## Phase 1 Commands
+
+Build ingestion, chunk store, and vector index artifacts:
+
+```bash
+python -m ingestion.build_index --data-dir data/raw --output-root data/processed/runs
+```
+
+Run baseline RAG query without API:
+
+```bash
+python -m experiments.run_baseline --query "your question"
+```
+
+Run evaluation and save report:
+
+```bash
+python -m training.run_evaluation --retrieval-file path/to/retrieval_eval.json --qa-file path/to/qa_eval.json
+```

@@ -2,16 +2,198 @@
 Evaluation module for ranking metrics (NDCG, MRR, etc.).
 """
 
+from __future__ import annotations
+
+import math
+import re
+from typing import Iterable
+
+
+def _dcg(relevances: list[float], k: int) -> float:
+    score = 0.0
+    for i, rel in enumerate(relevances[:k]):
+        if rel <= 0:
+            continue
+        score += (2.0 ** rel - 1.0) / math.log2(i + 2)
+    return score
+
+
+def _mean(values: Iterable[float]) -> float:
+    values = list(values)
+    if not values:
+        return 0.0
+    return float(sum(values) / len(values))
+
+
+def _normalize_answer(text: str) -> str:
+    text = text.lower().strip()
+    text = re.sub(r"\b(a|an|the)\b", " ", text)
+    text = re.sub(r"[^a-z0-9\s]", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def compute_exact_match(predictions: list[str], references: list[str]) -> float:
+    """Compute exact match over normalized answers."""
+    if len(predictions) != len(references):
+        raise ValueError("predictions and references must have the same length")
+    if not predictions:
+        return 0.0
+    correct = 0
+    for pred, ref in zip(predictions, references):
+        if _normalize_answer(pred) == _normalize_answer(ref):
+            correct += 1
+    return correct / len(predictions)
+
+
+def compute_token_f1(predictions: list[str], references: list[str]) -> float:
+    """Compute average token-level F1 over normalized answers."""
+    if len(predictions) != len(references):
+        raise ValueError("predictions and references must have the same length")
+    if not predictions:
+        return 0.0
+
+    f1_scores: list[float] = []
+    for pred, ref in zip(predictions, references):
+        pred_tokens = _normalize_answer(pred).split()
+        ref_tokens = _normalize_answer(ref).split()
+
+        if not pred_tokens and not ref_tokens:
+            f1_scores.append(1.0)
+            continue
+        if not pred_tokens or not ref_tokens:
+            f1_scores.append(0.0)
+            continue
+
+        pred_counts: dict[str, int] = {}
+        ref_counts: dict[str, int] = {}
+        for token in pred_tokens:
+            pred_counts[token] = pred_counts.get(token, 0) + 1
+        for token in ref_tokens:
+            ref_counts[token] = ref_counts.get(token, 0) + 1
+
+        overlap = 0
+        for token, pred_count in pred_counts.items():
+            ref_count = ref_counts.get(token, 0)
+            overlap += min(pred_count, ref_count)
+
+        if overlap == 0:
+            f1_scores.append(0.0)
+            continue
+
+        precision = overlap / len(pred_tokens)
+        recall = overlap / len(ref_tokens)
+        f1_scores.append((2 * precision * recall) / (precision + recall))
+
+    return _mean(f1_scores)
+
+
 def compute_ndcg(rankings: list[list[int]], k: int = 10) -> float:
     """Compute Normalized Discounted Cumulative Gain."""
-    pass
+    if k <= 0:
+        raise ValueError("k must be positive")
+    if not rankings:
+        return 0.0
+
+    scores: list[float] = []
+    for ranking in rankings:
+        if not ranking:
+            scores.append(0.0)
+            continue
+
+        rel = [float(x) for x in ranking]
+        dcg = _dcg(rel, k)
+        idcg = _dcg(sorted(rel, reverse=True), k)
+        scores.append(dcg / idcg if idcg > 0 else 0.0)
+
+    return _mean(scores)
 
 
 def compute_mrr(rankings: list[list[int]]) -> float:
     """Compute Mean Reciprocal Rank."""
-    pass
+    if not rankings:
+        return 0.0
+
+    reciprocal_ranks: list[float] = []
+    for ranking in rankings:
+        rr = 0.0
+        for i, rel in enumerate(ranking):
+            if rel > 0:
+                rr = 1.0 / (i + 1)
+                break
+        reciprocal_ranks.append(rr)
+    return _mean(reciprocal_ranks)
 
 
 def evaluate(predictions: list[list[int]], ground_truth: list[list[int]]) -> dict:
     """Comprehensive evaluation with multiple metrics."""
-    pass
+    if len(predictions) != len(ground_truth):
+        raise ValueError("predictions and ground_truth must have the same number of queries")
+
+    if not predictions:
+        return {
+            "num_queries": 0,
+            "ndcg@10": 0.0,
+            "mrr": 0.0,
+            "hit_rate@1": 0.0,
+            "hit_rate@3": 0.0,
+            "hit_rate@5": 0.0,
+            "hit_rate@10": 0.0,
+            "precision@1": 0.0,
+            "precision@3": 0.0,
+            "precision@5": 0.0,
+            "precision@10": 0.0,
+            "recall@1": 0.0,
+            "recall@3": 0.0,
+            "recall@5": 0.0,
+            "recall@10": 0.0,
+            "qa_exact_match@1": 0.0,
+        }
+
+    relevance_rankings: list[list[int]] = []
+    for pred_ids, gt_ids in zip(predictions, ground_truth):
+        gt_set = set(gt_ids)
+        relevance_rankings.append([1 if doc_id in gt_set else 0 for doc_id in pred_ids])
+
+    ks = (1, 3, 5, 10)
+    metrics: dict[str, float | int] = {
+        "num_queries": len(predictions),
+        "ndcg@10": compute_ndcg(relevance_rankings, k=10),
+        "mrr": compute_mrr(relevance_rankings),
+    }
+
+    for k in ks:
+        hit_scores: list[float] = []
+        precision_scores: list[float] = []
+        recall_scores: list[float] = []
+
+        for pred_ids, gt_ids in zip(predictions, ground_truth):
+            top_k = pred_ids[:k]
+            gt_set = set(gt_ids)
+            if not gt_set:
+                hit_scores.append(0.0)
+                precision_scores.append(0.0)
+                recall_scores.append(0.0)
+                continue
+
+            hits = sum(1 for doc_id in top_k if doc_id in gt_set)
+            hit_scores.append(1.0 if hits > 0 else 0.0)
+            precision_scores.append(hits / max(k, 1))
+            recall_scores.append(hits / len(gt_set))
+
+        metrics[f"hit_rate@{k}"] = _mean(hit_scores)
+        metrics[f"precision@{k}"] = _mean(precision_scores)
+        metrics[f"recall@{k}"] = _mean(recall_scores)
+
+    # For QA-style retrieval pipelines, top-1 hit is a practical EM proxy.
+    metrics["qa_exact_match@1"] = float(metrics["hit_rate@1"])
+    return metrics
+
+
+def evaluate_qa(predictions: list[str], references: list[str]) -> dict:
+    """Evaluate generated answers against references."""
+    return {
+        "num_questions": len(predictions),
+        "qa_em": compute_exact_match(predictions, references),
+        "qa_f1": compute_token_f1(predictions, references),
+    }
