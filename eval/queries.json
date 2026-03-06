@@ -1,0 +1,7 @@
+{
+  "q1": "How do I manage TLS certificates in a Kubernetes cluster?",
+  "q2": "How can I automatically scale pods based on resource usage?",
+  "q3": "How do multi-stage builds work in Docker and why are they useful?",
+  "q4": "How do I extend the service IP range in a Kubernetes cluster?",
+  "q5": "How do I persist container data in Docker?"
+}

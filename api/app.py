@@ -13,12 +13,11 @@ try:
 except Exception:  # pragma: no cover - optional dependency guard
     yaml = None
 from .schemas import QueryRequest, QueryResponse
-from ingestion.load_documents import load_all_from_directory
-from ingestion.chunk_documents import chunk_documents
-from ingestion.clean_text import clean_text
+from ingestion.build_index import build_and_write_latest_manifest
 from retrieval.embedder import EmbedderModel
+from retrieval.lexical_retriever import BM25Retriever
 from retrieval.vector_store import VectorStore
-from retrieval.retrieve import retrieve_top_k, set_vector_store
+from retrieval.retrieve import retrieve_top_k, set_lexical_retriever, set_vector_store
 from generation.generate_answer import generate_answer
 
 app = FastAPI(title="Knowledge Retrieval System")
@@ -40,34 +39,39 @@ def _read_yaml(path: str) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
-_APP_CONFIG = _read_yaml(_APP_CONFIG_PATH)
 _MODEL_CONFIG = _read_yaml(_MODEL_CONFIG_PATH)
+_APP_CONFIG = _read_yaml(_APP_CONFIG_PATH)
 _EMBED_MODEL = (
     _MODEL_CONFIG.get("embedder", {}).get("model_name")
     if isinstance(_MODEL_CONFIG.get("embedder"), dict)
     else None
 ) or os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
-_CHUNK_SIZE = int((_APP_CONFIG.get("retrieval", {}) or {}).get("chunk_size", 512))
-_CHUNK_OVERLAP = int((_APP_CONFIG.get("retrieval", {}) or {}).get("chunk_overlap", 50))
+_RETRIEVAL_CFG = _APP_CONFIG.get("retrieval", {}) if isinstance(_APP_CONFIG, dict) else {}
+_RETRIEVAL_STRATEGY = str(_RETRIEVAL_CFG.get("strategy", "hybrid"))
+_CANDIDATE_MULTIPLIER = int(_RETRIEVAL_CFG.get("candidate_multiplier", 5))
+_TERM_BOOST = float(_RETRIEVAL_CFG.get("dense_term_boost", 0.25))
+_SOURCE_MAX_CHUNKS = int(_RETRIEVAL_CFG.get("source_max_chunks", 2))
+_RRF_K = int(_RETRIEVAL_CFG.get("rrf_k", 60))
 
 _EMBEDDER = EmbedderModel(model_name=_EMBED_MODEL)
 _VECTOR_STORE = VectorStore()
+_LEXICAL_RETRIEVER = BM25Retriever()
 
 
 def _build_index(data_dir: str) -> None:
     global _INDEX_READY
-    documents = load_all_from_directory(data_dir)
-    for doc in documents:
-        doc["text"] = clean_text(doc.get("text", ""))
-    chunks = chunk_documents(documents, chunk_size=_CHUNK_SIZE, overlap=_CHUNK_OVERLAP, clean=False)
-    texts = [chunk["text"] for chunk in chunks]
-    if not texts:
-        raise ValueError("No documents found to index.")
-
-    embeddings = _EMBEDDER.embed_batch(texts)
-    _VECTOR_STORE.build_index(embeddings, documents=chunks)
-    set_vector_store(_VECTOR_STORE)
-    _INDEX_READY = True
+    # Reuse the offline ingestion/index pipeline to avoid drift with API fallback behavior.
+    run_dir = build_and_write_latest_manifest(
+        data_dir=data_dir,
+        output_root=os.getenv("INDEX_OUTPUT_ROOT", "data/processed/runs"),
+        app_config=_APP_CONFIG_PATH,
+        model_config=_MODEL_CONFIG_PATH,
+    )
+    manifest_path = Path(os.getenv("INDEX_MANIFEST_PATH", "data/processed/runs/latest_manifest.json"))
+    if not manifest_path.exists():
+        raise ValueError(f"Manifest was not generated: {manifest_path} (run: {run_dir})")
+    if not _load_prebuilt_index(str(manifest_path)):
+        raise ValueError("Failed to load newly built index artifacts.")
 
 
 def _load_prebuilt_index(manifest_path: str) -> bool:
@@ -82,6 +86,8 @@ def _load_prebuilt_index(manifest_path: str) -> bool:
         return False
     _VECTOR_STORE.load_index(index_path)
     set_vector_store(_VECTOR_STORE)
+    _LEXICAL_RETRIEVER.fit(_VECTOR_STORE.documents)
+    set_lexical_retriever(_LEXICAL_RETRIEVER)
     _INDEX_READY = True
     return True
 
@@ -101,14 +107,35 @@ def query(request: QueryRequest):
             _build_index(data_dir)
 
     query_embedding = _EMBEDDER.embed(request.query)
-    results = retrieve_top_k(query_embedding, k=request.top_k)
+    results = retrieve_top_k(
+        query_embedding,
+        query_text=request.query,
+        k=request.top_k,
+        strategy=_RETRIEVAL_STRATEGY,
+        candidate_multiplier=_CANDIDATE_MULTIPLIER,
+        term_boost=_TERM_BOOST,
+        source_max_chunks=_SOURCE_MAX_CHUNKS,
+        rrf_k=_RRF_K,
+    )
     retrieved_docs: List[dict] = []
     context_parts: List[str] = []
 
     for doc, score in results:
         text = doc.get("text", "") if isinstance(doc, dict) else str(doc)
         source = doc.get("source", "unknown") if isinstance(doc, dict) else "unknown"
-        retrieved_docs.append({"content": text, "score": score, "source": source})
+        chunk_id = doc.get("chunk_id") if isinstance(doc, dict) else None
+        global_chunk_id = doc.get("global_chunk_id") if isinstance(doc, dict) else None
+        chunk_uid = doc.get("chunk_uid") if isinstance(doc, dict) else None
+        retrieved_docs.append(
+            {
+                "content": text,
+                "score": score,
+                "source": source,
+                "chunk_id": chunk_id,
+                "global_chunk_id": global_chunk_id,
+                "chunk_uid": chunk_uid,
+            }
+        )
         if text:
             context_parts.append(text)
 

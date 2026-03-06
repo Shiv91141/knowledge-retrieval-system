@@ -1,6 +1,6 @@
 # Knowledge Retrieval System
 
-A comprehensive system for document ingestion, dense vector retrieval, and answer generation using fine-tuned reranking.
+A comprehensive system for document ingestion, dense/hybrid vector retrieval, and answer generation.
 
 ## Features
 
@@ -15,7 +15,7 @@ A comprehensive system for document ingestion, dense vector retrieval, and answe
 ```
 ├── data/                    # Raw documents, processed chunks, embeddings
 ├── ingestion/              # Document loading and preprocessing
-├── retrieval/              # Vector search and reranking
+├── retrieval/              # Dense and hybrid retrieval
 ├── training/               # Reranker fine-tuning
 ├── generation/             # LLM answer generation
 ├── api/                    # FastAPI application
@@ -49,14 +49,19 @@ Build ingestion, chunk store, and vector index artifacts:
 python -m ingestion.build_index --data-dir data/raw --output-root data/processed/runs
 ```
 
+Chunking strategy is configurable in `configs/app.yaml`:
+- `chunking_strategy: "structure"` (recommended for technical docs)
+- `chunking_strategy: "window"` (legacy fixed token windows)
+- Structure mode uses bounds (`chunk_min_tokens`, `chunk_max_tokens`) with fixed overlap (`chunk_overlap`).
+
 Run baseline RAG query without API:
 
 ```bash
-python -m experiments.run_baseline --query "your question"
+python -m experiments.run_baseline --query "your question" --strategy hybrid
 ```
 
 Run evaluation and save report:
 
 ```bash
-python -m training.run_evaluation --retrieval-file path/to/retrieval_eval.json --qa-file path/to/qa_eval.json
+python -m training.run_evaluation --eval-dir eval --output experiments/reports/dense_vs_hybrid.json
 ```

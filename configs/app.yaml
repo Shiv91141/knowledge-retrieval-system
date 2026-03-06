@@ -5,10 +5,16 @@ server:
   workers: 4
 
 retrieval:
+  strategy: "hybrid"
   top_k: 5
-  rerank_top_k: 10
-  chunk_size: 512
   chunk_overlap: 50
+  chunking_strategy: "structure"
+  chunk_min_tokens: 200
+  chunk_max_tokens: 350
+  candidate_multiplier: 5
+  dense_term_boost: 0.25
+  source_max_chunks: 2
+  rrf_k: 60
 
 data:
   raw_path: "./data/raw"

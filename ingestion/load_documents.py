@@ -1,8 +1,11 @@
 """
 Document loading module for PDF, markdown, and text files.
 """
+from __future__ import annotations
+
 from typing import Dict, List, Tuple
 import os
+import re
 
 def load_pdf(file_path: str) -> str:
     """Load and extract text from PDF files."""
@@ -73,12 +76,38 @@ def load_all_from_directory_with_report(folder_path: str) -> Tuple[List[Dict], L
             if not content:
                 continue
 
+            title = extract_document_title(content, file_path)
+
             documents.append(
                 {
                     "path": file_path,
                     "file_name": name,
                     "extension": ext,
+                    "title": title,
                     "text": content,
                 }
             )
     return documents, failures
+
+
+def extract_document_title(text: str, file_path: str) -> str:
+    """Extract best-effort title from frontmatter/title heading/file name."""
+    if not text:
+        return os.path.splitext(os.path.basename(file_path))[0]
+
+    # Frontmatter title
+    frontmatter_match = re.match(r"\A\s*---\s*\n(.*?)\n---\s*\n?", text, flags=re.S)
+    if frontmatter_match:
+        block = frontmatter_match.group(1)
+        title_match = re.search(r"(?mi)^\s*title\s*:\s*[\"']?(.*?)[\"']?\s*$", block)
+        if title_match and title_match.group(1).strip():
+            return title_match.group(1).strip()
+
+    # First markdown H1
+    heading_match = re.search(r"(?m)^\s*#\s+(.+?)\s*$", text)
+    if heading_match and heading_match.group(1).strip():
+        return heading_match.group(1).strip()
+
+    # File stem fallback
+    stem = os.path.splitext(os.path.basename(file_path))[0]
+    return re.sub(r"[_\-]+", " ", stem).strip().title() or "Unknown Document"

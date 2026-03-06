@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Iterable
+from typing import Iterable, Optional, Sequence
 
 
 def _dcg(relevances: list[float], k: int) -> float:
@@ -23,6 +23,49 @@ def _mean(values: Iterable[float]) -> float:
     if not values:
         return 0.0
     return float(sum(values) / len(values))
+
+
+def _dedupe_preserve_order(values: Sequence[int]) -> list[int]:
+    seen: set[int] = set()
+    deduped: list[int] = []
+    for value in values:
+        if value in seen:
+            continue
+        seen.add(value)
+        deduped.append(value)
+    return deduped
+
+
+def _prepare_rankings(
+    predictions: list[list[int]],
+    ground_truth: list[list[int]],
+) -> tuple[list[list[int]], list[set[int]]]:
+    clean_predictions: list[list[int]] = []
+    clean_ground_truth: list[set[int]] = []
+    for pred_ids, gt_ids in zip(predictions, ground_truth):
+        clean_pred = _dedupe_preserve_order([int(x) for x in pred_ids])
+        gt_set = set(int(x) for x in gt_ids)
+        clean_predictions.append(clean_pred)
+        clean_ground_truth.append(gt_set)
+    return clean_predictions, clean_ground_truth
+
+
+def _prepare_sources(
+    raw_predictions: list[list[int]],
+    raw_sources: list[list[str]],
+) -> list[list[str]]:
+    aligned_sources: list[list[str]] = []
+    for pred_ids, sources in zip(raw_predictions, raw_sources):
+        seen: set[int] = set()
+        current_sources: list[str] = []
+        for idx, doc_id in enumerate(pred_ids):
+            doc_key = int(doc_id)
+            if doc_key in seen:
+                continue
+            seen.add(doc_key)
+            current_sources.append(sources[idx] if idx < len(sources) else "unknown")
+        aligned_sources.append(current_sources)
+    return aligned_sources
 
 
 def _normalize_answer(text: str) -> str:
@@ -125,7 +168,11 @@ def compute_mrr(rankings: list[list[int]]) -> float:
     return _mean(reciprocal_ranks)
 
 
-def evaluate(predictions: list[list[int]], ground_truth: list[list[int]]) -> dict:
+def evaluate(
+    predictions: list[list[int]],
+    ground_truth: list[list[int]],
+    retrieved_sources: Optional[list[list[str]]] = None,
+) -> dict:
     """Comprehensive evaluation with multiple metrics."""
     if len(predictions) != len(ground_truth):
         raise ValueError("predictions and ground_truth must have the same number of queries")
@@ -147,15 +194,27 @@ def evaluate(predictions: list[list[int]], ground_truth: list[list[int]]) -> dic
             "recall@3": 0.0,
             "recall@5": 0.0,
             "recall@10": 0.0,
+            "hit_rate@20": 0.0,
+            "hit_rate@50": 0.0,
+            "precision@20": 0.0,
+            "precision@50": 0.0,
+            "recall@20": 0.0,
+            "recall@50": 0.0,
             "qa_exact_match@1": 0.0,
         }
 
+    clean_predictions, clean_ground_truth = _prepare_rankings(predictions, ground_truth)
+    clean_sources = (
+        _prepare_sources(predictions, retrieved_sources)
+        if retrieved_sources is not None
+        else None
+    )
+
     relevance_rankings: list[list[int]] = []
-    for pred_ids, gt_ids in zip(predictions, ground_truth):
-        gt_set = set(gt_ids)
+    for pred_ids, gt_set in zip(clean_predictions, clean_ground_truth):
         relevance_rankings.append([1 if doc_id in gt_set else 0 for doc_id in pred_ids])
 
-    ks = (1, 3, 5, 10)
+    ks = (1, 3, 5, 10, 20, 50)
     metrics: dict[str, float | int] = {
         "num_queries": len(predictions),
         "ndcg@10": compute_ndcg(relevance_rankings, k=10),
@@ -167,23 +226,29 @@ def evaluate(predictions: list[list[int]], ground_truth: list[list[int]]) -> dic
         precision_scores: list[float] = []
         recall_scores: list[float] = []
 
-        for pred_ids, gt_ids in zip(predictions, ground_truth):
+        for pred_ids, gt_set in zip(clean_predictions, clean_ground_truth):
             top_k = pred_ids[:k]
-            gt_set = set(gt_ids)
             if not gt_set:
                 hit_scores.append(0.0)
                 precision_scores.append(0.0)
                 recall_scores.append(0.0)
                 continue
 
-            hits = sum(1 for doc_id in top_k if doc_id in gt_set)
+            hit_set = set(top_k).intersection(gt_set)
+            hits = len(hit_set)
             hit_scores.append(1.0 if hits > 0 else 0.0)
-            precision_scores.append(hits / max(k, 1))
+            precision_scores.append(hits / max(len(top_k), 1))
             recall_scores.append(hits / len(gt_set))
 
         metrics[f"hit_rate@{k}"] = _mean(hit_scores)
         metrics[f"precision@{k}"] = _mean(precision_scores)
         metrics[f"recall@{k}"] = _mean(recall_scores)
+        if clean_sources is not None:
+            unique_sources = []
+            for sources in clean_sources:
+                top_k_sources = sources[:k]
+                unique_sources.append(float(len(set(top_k_sources))))
+            metrics[f"unique_sources@{k}"] = _mean(unique_sources)
 
     # For QA-style retrieval pipelines, top-1 hit is a practical EM proxy.
     metrics["qa_exact_match@1"] = float(metrics["hit_rate@1"])

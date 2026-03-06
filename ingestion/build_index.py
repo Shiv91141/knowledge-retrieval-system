@@ -67,18 +67,29 @@ def build_artifacts(
     model_config = _read_yaml(model_config_path)
 
     retrieval_cfg = app_config.get("retrieval", {}) if isinstance(app_config, dict) else {}
-    chunk_size = int(retrieval_cfg.get("chunk_size", 512))
+    # `chunk_size` is only for legacy window chunking. For structure chunking,
+    # use min/max bounds from config.
+    chunk_size = int(retrieval_cfg.get("chunk_size", retrieval_cfg.get("chunk_max_tokens", 350)))
     overlap = int(retrieval_cfg.get("chunk_overlap", 50))
+    chunking_strategy = str(retrieval_cfg.get("chunking_strategy", "structure"))
+    chunk_min_tokens = int(retrieval_cfg.get("chunk_min_tokens", 200))
+    chunk_max_tokens = int(retrieval_cfg.get("chunk_max_tokens", 350))
 
     embedder_cfg = model_config.get("embedder", {}) if isinstance(model_config, dict) else {}
     model_name = str(embedder_cfg.get("model_name", "all-MiniLM-L6-v2"))
 
-    build_config = {
+    build_config: dict[str, Any] = {
         "data_dir": str(data_dir),
-        "chunk_size": chunk_size,
-        "chunk_overlap": overlap,
+        "chunking_strategy": chunking_strategy,
         "embedding_model": model_name,
     }
+    if chunking_strategy == "window":
+        build_config["chunk_size"] = chunk_size
+        build_config["chunk_overlap"] = overlap
+    else:
+        build_config["chunk_min_tokens"] = chunk_min_tokens
+        build_config["chunk_max_tokens"] = chunk_max_tokens
+        build_config["chunk_overlap"] = overlap
     now = datetime.now(timezone.utc)
     run_id = now.strftime("%Y%m%dT%H%M%SZ")
     run_dir = output_root / f"{run_id}_{_config_hash(build_config)}"
@@ -92,7 +103,15 @@ def build_artifacts(
         cleaned["doc_hash"] = _sha256_text(cleaned["text"])
         cleaned_documents.append(cleaned)
 
-    chunks = chunk_documents(cleaned_documents, chunk_size=chunk_size, overlap=overlap, clean=False)
+    chunks = chunk_documents(
+        cleaned_documents,
+        chunk_size=chunk_size,
+        overlap=overlap,
+        min_tokens=chunk_min_tokens,
+        max_tokens=chunk_max_tokens,
+        clean=False,
+        strategy=chunking_strategy,
+    )
     texts = [chunk["text"] for chunk in chunks]
     if not texts:
         raise ValueError("No chunks produced from ingestion input.")
@@ -147,6 +166,21 @@ def main() -> None:
         model_config_path=Path(args.model_config),
     )
     print(f"Build completed: {run_dir}")
+
+
+def build_and_write_latest_manifest(
+    data_dir: str = "data/raw",
+    output_root: str = "data/processed/runs",
+    app_config: str = "configs/app.yaml",
+    model_config: str = "configs/model.yaml",
+) -> Path:
+    """Convenience wrapper used by API fallback paths."""
+    return build_artifacts(
+        data_dir=Path(data_dir),
+        output_root=Path(output_root),
+        app_config_path=Path(app_config),
+        model_config_path=Path(model_config),
+    )
 
 
 if __name__ == "__main__":
