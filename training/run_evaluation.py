@@ -58,6 +58,8 @@ def _build_runs_from_eval_dir(eval_dir: Path) -> list[tuple[str, dict[str, Any]]
     ground_truth = _load_json(ground_truth_path)
     if not isinstance(queries, dict) or not isinstance(ground_truth, dict):
         raise ValueError("queries.json and ground_truth.json must be qid-keyed JSON objects")
+    if set(queries.keys()) != set(ground_truth.keys()):
+        raise ValueError("queries.json and ground_truth.json must contain identical query IDs")
 
     runs: list[tuple[str, dict[str, Any]]] = []
     for predictions_path in sorted(eval_dir.glob("predictions_*.json")):
@@ -67,6 +69,10 @@ def _build_runs_from_eval_dir(eval_dir: Path) -> list[tuple[str, dict[str, Any]]
         predictions = _load_json(predictions_path)
         if not isinstance(predictions, dict):
             raise ValueError(f"{predictions_path} must be a qid-keyed JSON object")
+        if set(predictions.keys()) != set(ground_truth.keys()):
+            raise ValueError(
+                f"{predictions_path} query IDs must exactly match ground_truth.json query IDs"
+            )
         payload = {
             "queries": queries,
             "ground_truth": ground_truth,
@@ -91,9 +97,17 @@ def _normalize_retrieval_payload(payload: Any) -> dict[str, Any]:
     if not isinstance(predictions, dict) or not isinstance(ground_truth, dict):
         raise ValueError("Retrieval payload must use qid-keyed dicts for predictions and ground_truth")
 
-    ordered_qids = [qid for qid in predictions.keys() if qid in ground_truth]
-    if not ordered_qids:
-        raise ValueError("No overlapping query IDs between predictions and ground_truth")
+    pred_qids = set(predictions.keys())
+    gt_qids = set(ground_truth.keys())
+    if pred_qids != gt_qids:
+        missing_in_predictions = sorted(gt_qids - pred_qids)
+        missing_in_ground_truth = sorted(pred_qids - gt_qids)
+        raise ValueError(
+            "Query IDs mismatch between predictions and ground_truth. "
+            f"Missing in predictions: {missing_in_predictions}; "
+            f"missing in ground_truth: {missing_in_ground_truth}"
+        )
+    ordered_qids = list(predictions.keys())
 
     queries_raw = payload.get("queries", {})
     sources_raw = payload.get("retrieved_sources", {})
@@ -106,7 +120,7 @@ def _normalize_retrieval_payload(payload: Any) -> dict[str, Any]:
             queries.append("")
 
     retrieved_sources: list[list[str]] | None = None
-    if isinstance(sources_raw, dict):
+    if isinstance(sources_raw, dict) and sources_raw:
         retrieved_sources = [
             [str(x) for x in (sources_raw.get(qid, []) or [])]
             for qid in ordered_qids

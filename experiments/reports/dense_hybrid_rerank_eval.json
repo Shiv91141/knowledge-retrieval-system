@@ -1,0 +1,1957 @@
+{
+  "run_metadata": {
+    "created_at_utc": "2026-03-08T16:38:07.023354+00:00",
+    "strategy": "",
+    "manifest": ""
+  },
+  "retrieval_runs": {
+    "dense": {
+      "metrics": {
+        "num_queries": 20,
+        "ndcg@10": 0.5139704164300449,
+        "mrr": 0.5208333333333334,
+        "hit_rate@1": 0.5,
+        "precision@1": 0.5,
+        "recall@1": 0.08333333333333334,
+        "hit_rate@3": 0.5,
+        "precision@3": 0.2833333333333333,
+        "recall@3": 0.14166666666666666,
+        "hit_rate@5": 0.55,
+        "precision@5": 0.19,
+        "recall@5": 0.15833333333333333,
+        "hit_rate@10": 0.6,
+        "precision@10": 0.12000000000000002,
+        "recall@10": 0.2,
+        "hit_rate@20": 0.6,
+        "precision@20": 0.06000000000000001,
+        "recall@20": 0.2,
+        "hit_rate@50": 0.6,
+        "precision@50": 0.024,
+        "recall@50": 0.2,
+        "qa_exact_match@1": 0.5
+      },
+      "diagnostics": [
+        {
+          "query_id": "q1",
+          "query": "How do I manage TLS certificates in a Kubernetes cluster?",
+          "top_predictions": [
+            222,
+            221,
+            209,
+            151,
+            211,
+            149,
+            248,
+            152,
+            187,
+            191
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            224,
+            225,
+            226,
+            221,
+            222,
+            223
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q2",
+          "query": "How can I automatically scale pods based on resource usage?",
+          "top_predictions": [
+            181,
+            187,
+            250,
+            71,
+            153,
+            145,
+            31,
+            154,
+            18,
+            75
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            192,
+            180,
+            181,
+            187,
+            188,
+            191
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q3",
+          "query": "How do multi-stage builds work in Docker and why are they useful?",
+          "top_predictions": [
+            61,
+            140,
+            139,
+            68,
+            125,
+            134,
+            106,
+            104,
+            131,
+            45
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            65,
+            67,
+            68,
+            61,
+            62,
+            63
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            4
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q4",
+          "query": "How do I extend the service IP range in a Kubernetes cluster?",
+          "top_predictions": [
+            233,
+            232,
+            222,
+            226,
+            257,
+            213,
+            211,
+            248,
+            162,
+            181
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            232,
+            233,
+            235,
+            173,
+            174,
+            175
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q5",
+          "query": "How do I persist container data in Docker?",
+          "top_predictions": [
+            80,
+            114,
+            83,
+            55,
+            91,
+            56,
+            61,
+            131,
+            72,
+            70
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            79,
+            80,
+            81,
+            82,
+            83,
+            84
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            3
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q6",
+          "query": "What is a Docker container and how is it different from an image?",
+          "top_predictions": [
+            2,
+            124,
+            61,
+            114,
+            77,
+            131,
+            140,
+            93,
+            116,
+            119
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            45,
+            46,
+            47,
+            48,
+            49,
+            50
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q7",
+          "query": "Explain the purpose of Docker Compose in multi-container applications.",
+          "top_predictions": [
+            60,
+            44,
+            59,
+            61,
+            53,
+            133,
+            76,
+            90,
+            134,
+            89
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            131,
+            132,
+            133,
+            134,
+            135,
+            136
+          ],
+          "first_relevant_rank": 6,
+          "relevant_ranks": [
+            6,
+            9
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q8",
+          "query": "What are Docker image layers and why do they matter?",
+          "top_predictions": [
+            104,
+            125,
+            3,
+            140,
+            5,
+            127,
+            103,
+            139,
+            106,
+            134
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            104,
+            105,
+            106,
+            107,
+            108,
+            109
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            9
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q9",
+          "query": "Steps to build and publish a Docker image to a registry.",
+          "top_predictions": [
+            3,
+            6,
+            63,
+            131,
+            121,
+            136,
+            18,
+            29,
+            155,
+            106
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            37,
+            38,
+            39,
+            40,
+            41,
+            42
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q10",
+          "query": "What does Docker build cache do during image builds?",
+          "top_predictions": [
+            106,
+            107,
+            5,
+            104,
+            29,
+            37,
+            6,
+            18,
+            68,
+            131
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            128,
+            129,
+            124,
+            125,
+            126,
+            127
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q11",
+          "query": "Command to install kubectl on Windows.",
+          "top_predictions": [
+            205,
+            198,
+            202,
+            206,
+            175,
+            151,
+            158,
+            195,
+            157,
+            250
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            213,
+            214,
+            215,
+            216,
+            217,
+            218
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q12",
+          "query": "Installation steps for kubectl on Linux.",
+          "top_predictions": [
+            201,
+            249,
+            184,
+            246,
+            195,
+            194,
+            108,
+            175,
+            158,
+            151
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            205,
+            206,
+            207,
+            208,
+            209,
+            210
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q13",
+          "query": "Installation steps for kubectl on macOS.",
+          "top_predictions": [
+            201,
+            202,
+            108,
+            184,
+            175,
+            151,
+            158,
+            204,
+            194,
+            246
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            199,
+            200,
+            201,
+            202,
+            203,
+            204
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2,
+            8
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q14",
+          "query": "Purpose of Kustomize in Kubernetes configuration management.",
+          "top_predictions": [
+            208,
+            211,
+            222,
+            167,
+            177,
+            155,
+            252,
+            193,
+            171,
+            254
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            167,
+            168,
+            169,
+            170,
+            171,
+            172
+          ],
+          "first_relevant_rank": 4,
+          "relevant_ranks": [
+            4,
+            9
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q15",
+          "query": "When should ConfigMaps be used to configure pods?",
+          "top_predictions": [
+            155,
+            226,
+            167,
+            221,
+            236,
+            255,
+            252,
+            218,
+            191,
+            246
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            149,
+            150,
+            151,
+            152,
+            153,
+            154
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q16",
+          "query": "Explain horizontal pod autoscaling in Kubernetes.",
+          "top_predictions": [
+            190,
+            193,
+            239,
+            162,
+            222,
+            167,
+            248,
+            198,
+            230,
+            229
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            192,
+            180,
+            181,
+            187,
+            188,
+            191
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q17",
+          "query": "Purpose of assigning CPU and memory limits to Kubernetes pods.",
+          "top_predictions": [
+            145,
+            180,
+            142,
+            252,
+            71,
+            211,
+            155,
+            177,
+            75,
+            228
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            141,
+            142,
+            143,
+            144,
+            145,
+            146
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            3
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q18",
+          "query": "What is manual rotation of CA certificates in Kubernetes?",
+          "top_predictions": [
+            229,
+            228,
+            222,
+            221,
+            211,
+            151,
+            198,
+            158,
+            219,
+            175
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            227,
+            228,
+            229,
+            230,
+            231,
+            232
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q19",
+          "query": "How does Kubernetes handle scheduling with hugepages?",
+          "top_predictions": [
+            197,
+            195,
+            232,
+            207,
+            254,
+            191,
+            152,
+            230,
+            177,
+            190
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            243,
+            244,
+            245,
+            246,
+            247,
+            248
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q20",
+          "query": "Running a replicated stateful application in Kubernetes.",
+          "top_predictions": [
+            236,
+            248,
+            27,
+            222,
+            162,
+            55,
+            155,
+            26,
+            56,
+            217
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            236,
+            237,
+            238,
+            239,
+            240,
+            241
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1
+          ],
+          "failure_tag": "ok"
+        }
+      ],
+      "metadata": {
+        "predictions_file": "eval\\predictions_dense.json"
+      }
+    },
+    "hybrid": {
+      "metrics": {
+        "num_queries": 20,
+        "ndcg@10": 0.5527658325281716,
+        "mrr": 0.4990873015873015,
+        "hit_rate@1": 0.45,
+        "precision@1": 0.45,
+        "recall@1": 0.075,
+        "hit_rate@3": 0.45,
+        "precision@3": 0.26666666666666666,
+        "recall@3": 0.13333333333333333,
+        "hit_rate@5": 0.55,
+        "precision@5": 0.19,
+        "recall@5": 0.15833333333333333,
+        "hit_rate@10": 0.75,
+        "precision@10": 0.13000000000000003,
+        "recall@10": 0.2166666666666667,
+        "hit_rate@20": 0.75,
+        "precision@20": 0.06500000000000002,
+        "recall@20": 0.2166666666666667,
+        "hit_rate@50": 0.75,
+        "precision@50": 0.026000000000000002,
+        "recall@50": 0.2166666666666667,
+        "qa_exact_match@1": 0.45
+      },
+      "diagnostics": [
+        {
+          "query_id": "q1",
+          "query": "How do I manage TLS certificates in a Kubernetes cluster?",
+          "top_predictions": [
+            222,
+            221,
+            151,
+            152,
+            149,
+            209,
+            211,
+            111,
+            198,
+            131
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            224,
+            225,
+            226,
+            221,
+            222,
+            223
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q2",
+          "query": "How can I automatically scale pods based on resource usage?",
+          "top_predictions": [
+            180,
+            71,
+            250,
+            190,
+            75,
+            153,
+            145,
+            31,
+            141,
+            236
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            192,
+            180,
+            181,
+            187,
+            188,
+            191
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q3",
+          "query": "How do multi-stage builds work in Docker and why are they useful?",
+          "top_predictions": [
+            61,
+            140,
+            68,
+            139,
+            106,
+            58,
+            134,
+            111,
+            60,
+            131
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            65,
+            67,
+            68,
+            61,
+            62,
+            63
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            3
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q4",
+          "query": "How do I extend the service IP range in a Kubernetes cluster?",
+          "top_predictions": [
+            232,
+            257,
+            233,
+            222,
+            224,
+            248,
+            213,
+            183,
+            47,
+            149
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            232,
+            233,
+            235,
+            173,
+            174,
+            175
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            3
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q5",
+          "query": "How do I persist container data in Docker?",
+          "top_predictions": [
+            80,
+            79,
+            55,
+            56,
+            131,
+            111,
+            91,
+            124,
+            198,
+            163
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            79,
+            80,
+            81,
+            82,
+            83,
+            84
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q6",
+          "query": "What is a Docker container and how is it different from an image?",
+          "top_predictions": [
+            124,
+            2,
+            119,
+            114,
+            116,
+            131,
+            128,
+            61,
+            101,
+            79
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            45,
+            46,
+            47,
+            48,
+            49,
+            50
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q7",
+          "query": "Explain the purpose of Docker Compose in multi-container applications.",
+          "top_predictions": [
+            60,
+            56,
+            61,
+            53,
+            44,
+            134,
+            76,
+            90,
+            133,
+            89
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            131,
+            132,
+            133,
+            134,
+            135,
+            136
+          ],
+          "first_relevant_rank": 6,
+          "relevant_ranks": [
+            6,
+            9
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q8",
+          "query": "What are Docker image layers and why do they matter?",
+          "top_predictions": [
+            125,
+            124,
+            3,
+            104,
+            99,
+            5,
+            106,
+            119,
+            131,
+            140
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            104,
+            105,
+            106,
+            107,
+            108,
+            109
+          ],
+          "first_relevant_rank": 4,
+          "relevant_ranks": [
+            4,
+            7
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q9",
+          "query": "Steps to build and publish a Docker image to a registry.",
+          "top_predictions": [
+            3,
+            6,
+            121,
+            29,
+            28,
+            123,
+            47,
+            106,
+            131,
+            61
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            37,
+            38,
+            39,
+            40,
+            41,
+            42
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q10",
+          "query": "What does Docker build cache do during image builds?",
+          "top_predictions": [
+            106,
+            107,
+            29,
+            68,
+            5,
+            131,
+            104,
+            67,
+            18,
+            37
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            128,
+            129,
+            124,
+            125,
+            126,
+            127
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q11",
+          "query": "Command to install kubectl on Windows.",
+          "top_predictions": [
+            205,
+            206,
+            202,
+            195,
+            198,
+            201,
+            156,
+            151,
+            158,
+            39
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            213,
+            214,
+            215,
+            216,
+            217,
+            218
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q12",
+          "query": "Installation steps for kubectl on Linux.",
+          "top_predictions": [
+            195,
+            184,
+            194,
+            201,
+            203,
+            249,
+            147,
+            204,
+            205,
+            235
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            205,
+            206,
+            207,
+            208,
+            209,
+            210
+          ],
+          "first_relevant_rank": 9,
+          "relevant_ranks": [
+            9
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q13",
+          "query": "Installation steps for kubectl on macOS.",
+          "top_predictions": [
+            201,
+            202,
+            184,
+            204,
+            195,
+            194,
+            235,
+            205,
+            244,
+            156
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            199,
+            200,
+            201,
+            202,
+            203,
+            204
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2,
+            4
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q14",
+          "query": "Purpose of Kustomize in Kubernetes configuration management.",
+          "top_predictions": [
+            208,
+            211,
+            222,
+            177,
+            167,
+            155,
+            171,
+            198,
+            37,
+            100
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            167,
+            168,
+            169,
+            170,
+            171,
+            172
+          ],
+          "first_relevant_rank": 5,
+          "relevant_ranks": [
+            5,
+            7
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q15",
+          "query": "When should ConfigMaps be used to configure pods?",
+          "top_predictions": [
+            155,
+            167,
+            236,
+            226,
+            222,
+            252,
+            152,
+            247,
+            96,
+            191
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            149,
+            150,
+            151,
+            152,
+            153,
+            154
+          ],
+          "first_relevant_rank": 7,
+          "relevant_ranks": [
+            7
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q16",
+          "query": "Explain horizontal pod autoscaling in Kubernetes.",
+          "top_predictions": [
+            190,
+            239,
+            222,
+            162,
+            248,
+            141,
+            163,
+            252,
+            230,
+            198
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            192,
+            180,
+            181,
+            187,
+            188,
+            191
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q17",
+          "query": "Purpose of assigning CPU and memory limits to Kubernetes pods.",
+          "top_predictions": [
+            145,
+            142,
+            180,
+            252,
+            71,
+            75,
+            187,
+            209,
+            228,
+            155
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            141,
+            142,
+            143,
+            144,
+            145,
+            146
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q18",
+          "query": "What is manual rotation of CA certificates in Kubernetes?",
+          "top_predictions": [
+            229,
+            230,
+            222,
+            221,
+            151,
+            198,
+            99,
+            211,
+            210,
+            118
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            227,
+            228,
+            229,
+            230,
+            231,
+            232
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q19",
+          "query": "How does Kubernetes handle scheduling with hugepages?",
+          "top_predictions": [
+            197,
+            232,
+            254,
+            253,
+            180,
+            207,
+            152,
+            191,
+            247,
+            218
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            243,
+            244,
+            245,
+            246,
+            247,
+            248
+          ],
+          "first_relevant_rank": 9,
+          "relevant_ranks": [
+            9
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q20",
+          "query": "Running a replicated stateful application in Kubernetes.",
+          "top_predictions": [
+            236,
+            248,
+            222,
+            155,
+            55,
+            56,
+            211,
+            49,
+            224,
+            67
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            236,
+            237,
+            238,
+            239,
+            240,
+            241
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1
+          ],
+          "failure_tag": "ok"
+        }
+      ],
+      "metadata": {
+        "predictions_file": "eval\\predictions_hybrid.json"
+      }
+    },
+    "rerank": {
+      "metrics": {
+        "num_queries": 20,
+        "ndcg@10": 0.5554027393231331,
+        "mrr": 0.4780555555555555,
+        "hit_rate@1": 0.35,
+        "precision@1": 0.35,
+        "recall@1": 0.05833333333333333,
+        "hit_rate@3": 0.55,
+        "precision@3": 0.2666666666666667,
+        "recall@3": 0.13333333333333336,
+        "hit_rate@5": 0.65,
+        "precision@5": 0.23000000000000004,
+        "recall@5": 0.19166666666666665,
+        "hit_rate@10": 0.8,
+        "precision@10": 0.14500000000000005,
+        "recall@10": 0.24166666666666664,
+        "hit_rate@20": 0.8,
+        "precision@20": 0.07250000000000002,
+        "recall@20": 0.24166666666666664,
+        "hit_rate@50": 0.8,
+        "precision@50": 0.029000000000000005,
+        "recall@50": 0.24166666666666664,
+        "qa_exact_match@1": 0.35
+      },
+      "diagnostics": [
+        {
+          "query_id": "q1",
+          "query": "How do I manage TLS certificates in a Kubernetes cluster?",
+          "top_predictions": [
+            222,
+            221,
+            151,
+            229,
+            230,
+            152,
+            232,
+            153,
+            180,
+            252
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            224,
+            225,
+            226,
+            221,
+            222,
+            223
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q2",
+          "query": "How can I automatically scale pods based on resource usage?",
+          "top_predictions": [
+            180,
+            250,
+            190,
+            252,
+            142,
+            141,
+            55,
+            166,
+            167,
+            63
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            192,
+            180,
+            181,
+            187,
+            188,
+            191
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q3",
+          "query": "How do multi-stage builds work in Docker and why are they useful?",
+          "top_predictions": [
+            139,
+            61,
+            140,
+            106,
+            104,
+            107,
+            68,
+            58,
+            134,
+            60
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            65,
+            67,
+            68,
+            61,
+            62,
+            63
+          ],
+          "first_relevant_rank": 2,
+          "relevant_ranks": [
+            2,
+            7
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q4",
+          "query": "How do I extend the service IP range in a Kubernetes cluster?",
+          "top_predictions": [
+            232,
+            173,
+            233,
+            175,
+            257,
+            180,
+            230,
+            229,
+            222,
+            238
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            232,
+            233,
+            235,
+            173,
+            174,
+            175
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q5",
+          "query": "How do I persist container data in Docker?",
+          "top_predictions": [
+            79,
+            55,
+            91,
+            134,
+            80,
+            56,
+            131,
+            111,
+            92,
+            124
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            79,
+            80,
+            81,
+            82,
+            83,
+            84
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            5
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q6",
+          "query": "What is a Docker container and how is it different from an image?",
+          "top_predictions": [
+            124,
+            128,
+            2,
+            114,
+            116,
+            131,
+            77,
+            53,
+            119,
+            61
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            45,
+            46,
+            47,
+            48,
+            49,
+            50
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q7",
+          "query": "Explain the purpose of Docker Compose in multi-container applications.",
+          "top_predictions": [
+            60,
+            56,
+            61,
+            134,
+            131,
+            53,
+            44,
+            76,
+            90,
+            80
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            131,
+            132,
+            133,
+            134,
+            135,
+            136
+          ],
+          "first_relevant_rank": 4,
+          "relevant_ranks": [
+            4,
+            5
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q8",
+          "query": "What are Docker image layers and why do they matter?",
+          "top_predictions": [
+            124,
+            125,
+            104,
+            99,
+            106,
+            119,
+            131,
+            110,
+            134,
+            37
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            104,
+            105,
+            106,
+            107,
+            108,
+            109
+          ],
+          "first_relevant_rank": 3,
+          "relevant_ranks": [
+            3,
+            5
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q9",
+          "query": "Steps to build and publish a Docker image to a registry.",
+          "top_predictions": [
+            3,
+            6,
+            29,
+            47,
+            103,
+            37,
+            110,
+            43,
+            28,
+            123
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            37,
+            38,
+            39,
+            40,
+            41,
+            42
+          ],
+          "first_relevant_rank": 6,
+          "relevant_ranks": [
+            6
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q10",
+          "query": "What does Docker build cache do during image builds?",
+          "top_predictions": [
+            106,
+            107,
+            139,
+            131,
+            124,
+            132,
+            29,
+            68,
+            5,
+            104
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            128,
+            129,
+            124,
+            125,
+            126,
+            127
+          ],
+          "first_relevant_rank": 5,
+          "relevant_ranks": [
+            5
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q11",
+          "query": "Command to install kubectl on Windows.",
+          "top_predictions": [
+            205,
+            206,
+            202,
+            195,
+            198,
+            201,
+            156,
+            151,
+            158,
+            39
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            213,
+            214,
+            215,
+            216,
+            217,
+            218
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q12",
+          "query": "Installation steps for kubectl on Linux.",
+          "top_predictions": [
+            147,
+            244,
+            195,
+            184,
+            194,
+            201,
+            203,
+            249,
+            206,
+            204
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            205,
+            206,
+            207,
+            208,
+            209,
+            210
+          ],
+          "first_relevant_rank": 9,
+          "relevant_ranks": [
+            9
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q13",
+          "query": "Installation steps for kubectl on macOS.",
+          "top_predictions": [
+            244,
+            147,
+            201,
+            202,
+            184,
+            204,
+            195,
+            194,
+            205,
+            235
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            199,
+            200,
+            201,
+            202,
+            203,
+            204
+          ],
+          "first_relevant_rank": 3,
+          "relevant_ranks": [
+            3,
+            4,
+            6
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q14",
+          "query": "Purpose of Kustomize in Kubernetes configuration management.",
+          "top_predictions": [
+            208,
+            211,
+            222,
+            155,
+            177,
+            167,
+            171,
+            198,
+            229,
+            154
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            167,
+            168,
+            169,
+            170,
+            171,
+            172
+          ],
+          "first_relevant_rank": 6,
+          "relevant_ranks": [
+            6,
+            7
+          ],
+          "failure_tag": "found_low_rank"
+        },
+        {
+          "query_id": "q15",
+          "query": "When should ConfigMaps be used to configure pods?",
+          "top_predictions": [
+            83,
+            155,
+            167,
+            236,
+            96,
+            191,
+            88,
+            16,
+            226,
+            222
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            149,
+            150,
+            151,
+            152,
+            153,
+            154
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q16",
+          "query": "Explain horizontal pod autoscaling in Kubernetes.",
+          "top_predictions": [
+            190,
+            192,
+            162,
+            239,
+            163,
+            198,
+            234,
+            222,
+            248,
+            141
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            192,
+            180,
+            181,
+            187,
+            188,
+            191
+          ],
+          "first_relevant_rank": 2,
+          "relevant_ranks": [
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q17",
+          "query": "Purpose of assigning CPU and memory limits to Kubernetes pods.",
+          "top_predictions": [
+            142,
+            180,
+            145,
+            252,
+            71,
+            75,
+            187,
+            209,
+            155,
+            213
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            141,
+            142,
+            143,
+            144,
+            145,
+            146
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            3
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q18",
+          "query": "What is manual rotation of CA certificates in Kubernetes?",
+          "top_predictions": [
+            229,
+            230,
+            153,
+            222,
+            221,
+            151,
+            99,
+            150,
+            118,
+            115
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            227,
+            228,
+            229,
+            230,
+            231,
+            232
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1,
+            2
+          ],
+          "failure_tag": "ok"
+        },
+        {
+          "query_id": "q19",
+          "query": "How does Kubernetes handle scheduling with hugepages?",
+          "top_predictions": [
+            233,
+            236,
+            69,
+            197,
+            232,
+            254,
+            172,
+            180,
+            230,
+            79
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            243,
+            244,
+            245,
+            246,
+            247,
+            248
+          ],
+          "first_relevant_rank": null,
+          "relevant_ranks": [],
+          "failure_tag": "not_found"
+        },
+        {
+          "query_id": "q20",
+          "query": "Running a replicated stateful application in Kubernetes.",
+          "top_predictions": [
+            236,
+            248,
+            222,
+            155,
+            55,
+            56,
+            49,
+            191,
+            132,
+            198
+          ],
+          "top_sources": [],
+          "ground_truth": [
+            236,
+            237,
+            238,
+            239,
+            240,
+            241
+          ],
+          "first_relevant_rank": 1,
+          "relevant_ranks": [
+            1
+          ],
+          "failure_tag": "ok"
+        }
+      ],
+      "metadata": {
+        "predictions_file": "eval\\predictions_rerank.json"
+      }
+    }
+  },
+  "comparison": {
+    "baseline_run": "dense",
+    "metrics_deltas": {
+      "hybrid_minus_dense": {
+        "num_queries": 0.0,
+        "ndcg@10": 0.038795416098126645,
+        "mrr": -0.021746031746031846,
+        "hit_rate@1": -0.04999999999999999,
+        "precision@1": -0.04999999999999999,
+        "recall@1": -0.008333333333333345,
+        "hit_rate@3": -0.04999999999999999,
+        "precision@3": -0.016666666666666663,
+        "recall@3": -0.008333333333333331,
+        "hit_rate@5": 0.0,
+        "precision@5": 0.0,
+        "recall@5": 0.0,
+        "hit_rate@10": 0.15000000000000002,
+        "precision@10": 0.010000000000000009,
+        "recall@10": 0.01666666666666669,
+        "hit_rate@20": 0.15000000000000002,
+        "precision@20": 0.0050000000000000044,
+        "recall@20": 0.01666666666666669,
+        "hit_rate@50": 0.15000000000000002,
+        "precision@50": 0.0020000000000000018,
+        "recall@50": 0.01666666666666669,
+        "qa_exact_match@1": -0.04999999999999999
+      },
+      "rerank_minus_dense": {
+        "num_queries": 0.0,
+        "ndcg@10": 0.04143232289308818,
+        "mrr": -0.04277777777777786,
+        "hit_rate@1": -0.15000000000000002,
+        "precision@1": -0.15000000000000002,
+        "recall@1": -0.025000000000000015,
+        "hit_rate@3": 0.050000000000000044,
+        "precision@3": -0.016666666666666607,
+        "recall@3": -0.008333333333333304,
+        "hit_rate@5": 0.09999999999999998,
+        "precision@5": 0.040000000000000036,
+        "recall@5": 0.033333333333333326,
+        "hit_rate@10": 0.20000000000000007,
+        "precision@10": 0.025000000000000022,
+        "recall@10": 0.04166666666666663,
+        "hit_rate@20": 0.20000000000000007,
+        "precision@20": 0.012500000000000011,
+        "recall@20": 0.04166666666666663,
+        "hit_rate@50": 0.20000000000000007,
+        "precision@50": 0.0050000000000000044,
+        "recall@50": 0.04166666666666663,
+        "qa_exact_match@1": -0.15000000000000002
+      }
+    }
+  }
+}

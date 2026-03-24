@@ -16,8 +16,14 @@ from .schemas import QueryRequest, QueryResponse
 from ingestion.build_index import build_and_write_latest_manifest
 from retrieval.embedder import EmbedderModel
 from retrieval.lexical_retriever import BM25Retriever
+from retrieval.reranker import CrossEncoderReranker, rerank_scored_documents
 from retrieval.vector_store import VectorStore
-from retrieval.retrieve import retrieve_top_k, set_lexical_retriever, set_vector_store
+from retrieval.retrieve import (
+    retrieve_rerank_candidates,
+    retrieve_top_k,
+    set_lexical_retriever,
+    set_vector_store,
+)
 from generation.generate_answer import generate_answer
 
 app = FastAPI(title="Knowledge Retrieval System")
@@ -52,10 +58,20 @@ _CANDIDATE_MULTIPLIER = int(_RETRIEVAL_CFG.get("candidate_multiplier", 5))
 _TERM_BOOST = float(_RETRIEVAL_CFG.get("dense_term_boost", 0.25))
 _SOURCE_MAX_CHUNKS = int(_RETRIEVAL_CFG.get("source_max_chunks", 2))
 _RRF_K = int(_RETRIEVAL_CFG.get("rrf_k", 60))
+_RERANKER_ENABLED = bool(_RETRIEVAL_CFG.get("reranker_enabled", False))
+_RERANKER_TOP_K = int(_RETRIEVAL_CFG.get("reranker_top_k", 50))
+_RERANKER_DENSE_K = int(_RETRIEVAL_CFG.get("reranker_dense_k", 30))
+_RERANKER_SPARSE_K = int(_RETRIEVAL_CFG.get("reranker_sparse_k", 30))
+_RERANKER_MODEL = (
+    _MODEL_CONFIG.get("reranker", {}).get("model_name")
+    if isinstance(_MODEL_CONFIG.get("reranker"), dict)
+    else None
+) or "cross-encoder/ms-marco-MiniLM-L-12-v2"
 
 _EMBEDDER = EmbedderModel(model_name=_EMBED_MODEL)
 _VECTOR_STORE = VectorStore()
 _LEXICAL_RETRIEVER = BM25Retriever()
+_RERANKER = CrossEncoderReranker(model_name=_RERANKER_MODEL) if _RERANKER_ENABLED else None
 
 
 def _build_index(data_dir: str) -> None:
@@ -107,20 +123,43 @@ def query(request: QueryRequest):
             _build_index(data_dir)
 
     query_embedding = _EMBEDDER.embed(request.query)
+    retrieval_k = request.top_k
+
     results = retrieve_top_k(
         query_embedding,
         query_text=request.query,
-        k=request.top_k,
+        k=retrieval_k,
         strategy=_RETRIEVAL_STRATEGY,
         candidate_multiplier=_CANDIDATE_MULTIPLIER,
         term_boost=_TERM_BOOST,
         source_max_chunks=_SOURCE_MAX_CHUNKS,
         rrf_k=_RRF_K,
     )
+
+    reranked_results = None
+    if _RERANKER is not None and request.query.strip():
+        rerank_candidates = retrieve_rerank_candidates(
+            query_embedding=query_embedding,
+            query_text=request.query,
+            dense_k=_RERANKER_DENSE_K,
+            sparse_k=_RERANKER_SPARSE_K,
+            max_candidates=_RERANKER_TOP_K,
+        )
+        reranked_results = rerank_scored_documents(
+            query=request.query,
+            results=rerank_candidates,
+            reranker=_RERANKER,
+            top_k=request.top_k,
+        )
+    if reranked_results is not None:
+        final_results = [(doc, final_score, retrieval_score, reranker_score) for doc, final_score, retrieval_score, reranker_score in reranked_results]
+    else:
+        final_results = [(doc, score, None, None) for doc, score in results[: request.top_k]]
+
     retrieved_docs: List[dict] = []
     context_parts: List[str] = []
 
-    for doc, score in results:
+    for doc, score, retrieval_score, reranker_score in final_results:
         text = doc.get("text", "") if isinstance(doc, dict) else str(doc)
         source = doc.get("source", "unknown") if isinstance(doc, dict) else "unknown"
         chunk_id = doc.get("chunk_id") if isinstance(doc, dict) else None
@@ -134,6 +173,8 @@ def query(request: QueryRequest):
                 "chunk_id": chunk_id,
                 "global_chunk_id": global_chunk_id,
                 "chunk_uid": chunk_uid,
+                "retrieval_score": retrieval_score,
+                "reranker_score": reranker_score,
             }
         )
         if text:

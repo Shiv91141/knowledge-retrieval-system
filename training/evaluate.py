@@ -63,7 +63,7 @@ def _prepare_sources(
             if doc_key in seen:
                 continue
             seen.add(doc_key)
-            current_sources.append(sources[idx] if idx < len(sources) else "unknown")
+            current_sources.append(str(sources[idx]) if idx < len(sources) else "")
         aligned_sources.append(current_sources)
     return aligned_sources
 
@@ -237,7 +237,8 @@ def evaluate(
             hit_set = set(top_k).intersection(gt_set)
             hits = len(hit_set)
             hit_scores.append(1.0 if hits > 0 else 0.0)
-            precision_scores.append(hits / max(len(top_k), 1))
+            # Retrieval precision@k uses a fixed denominator of k.
+            precision_scores.append(hits / float(k))
             recall_scores.append(hits / len(gt_set))
 
         metrics[f"hit_rate@{k}"] = _mean(hit_scores)
@@ -246,7 +247,7 @@ def evaluate(
         if clean_sources is not None:
             unique_sources = []
             for sources in clean_sources:
-                top_k_sources = sources[:k]
+                top_k_sources = [src for src in sources[:k] if src]
                 unique_sources.append(float(len(set(top_k_sources))))
             metrics[f"unique_sources@{k}"] = _mean(unique_sources)
 

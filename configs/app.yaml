@@ -15,6 +15,10 @@ retrieval:
   dense_term_boost: 0.25
   source_max_chunks: 2
   rrf_k: 60
+  reranker_enabled: false
+  reranker_top_k: 50
+  reranker_dense_k: 30
+  reranker_sparse_k: 30
 
 data:
   raw_path: "./data/raw"

@@ -1,0 +1,22 @@
+{
+  "q1": "How do I manage TLS certificates in a Kubernetes cluster?",
+  "q2": "How can I automatically scale pods based on resource usage?",
+  "q3": "How do multi-stage builds work in Docker and why are they useful?",
+  "q4": "How do I extend the service IP range in a Kubernetes cluster?",
+  "q5": "How do I persist container data in Docker?",
+  "q6": "What is a Docker container and how is it different from an image?",
+  "q7": "Explain the purpose of Docker Compose in multi-container applications.",
+  "q8": "What are Docker image layers and why do they matter?",
+  "q9": "Steps to build and publish a Docker image to a registry.",
+  "q10": "What does Docker build cache do during image builds?",
+  "q11": "Command to install kubectl on Windows.",
+  "q12": "Installation steps for kubectl on Linux.",
+  "q13": "Installation steps for kubectl on macOS.",
+  "q14": "Purpose of Kustomize in Kubernetes configuration management.",
+  "q15": "When should ConfigMaps be used to configure pods?",
+  "q16": "Explain horizontal pod autoscaling in Kubernetes.",
+  "q17": "Purpose of assigning CPU and memory limits to Kubernetes pods.",
+  "q18": "What is manual rotation of CA certificates in Kubernetes?",
+  "q19": "How does Kubernetes handle scheduling with hugepages?",
+  "q20": "Running a replicated stateful application in Kubernetes."
+}

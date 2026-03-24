@@ -34,6 +34,10 @@ def _term_coverage_score(query_terms: list[str], text: str) -> float:
     return matched / len(query_terms)
 
 
+def _estimate_token_count(text: str) -> int:
+    return len(re.findall(r"[a-zA-Z0-9]+", text or ""))
+
+
 def _apply_dense_term_boost(
     query: str,
     results: list[Tuple[Any, float]],
@@ -122,6 +126,87 @@ def _rrf_fuse(
     ranked = [(item["doc"], float(item["score"])) for item in fused.values()]
     ranked.sort(key=lambda x: x[1], reverse=True)
     return ranked[:k]
+
+
+def _dedupe_results(results: list[Tuple[Any, float]]) -> list[Tuple[Any, float]]:
+    deduped: list[Tuple[Any, float]] = []
+    seen: set[str] = set()
+
+    for doc, score in results:
+        if isinstance(doc, dict):
+            key = str(doc.get("chunk_uid") or doc.get("global_chunk_id") or id(doc))
+        else:
+            key = str(id(doc))
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append((doc, float(score)))
+    return deduped
+
+
+def _clean_rerank_pool(
+    query_text: str,
+    results: list[Tuple[Any, float]],
+    min_tokens: int = 20,
+    generic_section_penalty: float = 0.12,
+) -> list[Tuple[Any, float]]:
+    query_terms = _tokenize_query(query_text)
+    generic_sections = {
+        "overview",
+        "explanation",
+        "introduction",
+        "try it out",
+        "getting started",
+        "concepts",
+    }
+
+    cleaned: list[Tuple[Any, float]] = []
+    for doc, score in results:
+        text = doc.get("text", "") if isinstance(doc, dict) else str(doc)
+        token_count = _estimate_token_count(text)
+        coverage = _term_coverage_score(query_terms, text)
+        if token_count < min_tokens and coverage < 0.34:
+            continue
+
+        adjusted_score = float(score)
+        if isinstance(doc, dict):
+            section = str(doc.get("section_title") or doc.get("section") or "").strip().lower()
+            if section in generic_sections and coverage < 0.5:
+                adjusted_score -= generic_section_penalty
+
+        cleaned.append((doc, adjusted_score))
+
+    cleaned.sort(key=lambda x: x[1], reverse=True)
+    return cleaned
+
+
+def retrieve_rerank_candidates(
+    query_embedding: list[float],
+    query_text: str,
+    dense_k: int = 30,
+    sparse_k: int = 30,
+    max_candidates: int = 50,
+    term_boost: float = 0.25,
+    vector_store: Optional[VectorStore] = None,
+    lexical_retriever: Optional[BM25Retriever] = None,
+) -> List[Tuple[Any, float]]:
+    """Build a reranker pool from dense+sparse union and cap the final candidate set."""
+    store = vector_store or _VECTOR_STORE
+    if store is None:
+        raise ValueError("Vector store is not initialized.")
+    lexical = lexical_retriever or _LEXICAL_RETRIEVER
+
+    dense_results = store.search(query_embedding, k=max(dense_k, 0))
+    if query_text.strip():
+        dense_results = _apply_dense_term_boost(query_text, dense_results, term_boost=term_boost)
+
+    merged = list(dense_results)
+    if lexical is not None and query_text.strip() and sparse_k > 0:
+        merged.extend(lexical.search(query_text, k=sparse_k))
+
+    deduped = _dedupe_results(merged)
+    cleaned = _clean_rerank_pool(query_text, deduped)
+    return cleaned[:max(max_candidates, 0)]
 
 
 def retrieve_top_k(

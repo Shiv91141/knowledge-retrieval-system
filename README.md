@@ -41,7 +41,7 @@ A comprehensive system for document ingestion, dense/hybrid vector retrieval, an
 
 See individual module documentation for detailed usage.
 
-## Phase 1 Commands
+## Commands
 
 Build ingestion, chunk store, and vector index artifacts:
 
@@ -60,8 +60,14 @@ Run baseline RAG query without API:
 python -m experiments.run_baseline --query "your question" --strategy hybrid
 ```
 
-Run evaluation and save report:
+Generate retrieval runs:
 
 ```bash
-python -m training.run_evaluation --eval-dir eval --output experiments/reports/dense_vs_hybrid.json
+python -m evaluation.generate_runs --queries evaluation/queries.json --output-dir evaluation --top-k 10
+```
+
+Evaluate generated runs:
+
+```bash
+python -m evaluation.evaluate --qrels evaluation/qrels.txt --run-dir evaluation --output experiments/reports/trec_eval_report.json
 ```

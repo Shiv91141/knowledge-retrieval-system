@@ -18,6 +18,8 @@ class RetrievedDocument(BaseModel):
     chunk_id: Optional[int] = None
     global_chunk_id: Optional[int] = None
     chunk_uid: Optional[str] = None
+    retrieval_score: Optional[float] = None
+    reranker_score: Optional[float] = None
 
 
 class QueryResponse(BaseModel):
