@@ -36,7 +36,10 @@ env/
 data/raw/*
 data/processed/*
 data/embeddings/*
+data/training/*
 models/
+experiments/reranker_cv/
+experiments/reranker_cv_pairwise/
 
 # Logs
 *.log

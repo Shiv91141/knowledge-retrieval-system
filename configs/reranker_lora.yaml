@@ -1,0 +1,17 @@
+# LoRA configuration for reranker fine-tuning
+model_name: "cross-encoder/ms-marco-MiniLM-L-12-v2"
+learning_rate: 1e-4
+batch_size: 16
+eval_batch_size: 16
+num_epochs: 3
+max_length: 512
+weight_decay: 0.01
+pairwise_margin: 0.2
+lora_r: 8
+lora_alpha: 16
+lora_dropout: 0.05
+target_modules:
+  - "query"
+  - "key"
+  - "value"
+output_dir: "./models/reranker_lora"
