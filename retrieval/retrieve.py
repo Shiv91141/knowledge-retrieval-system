@@ -187,6 +187,7 @@ def retrieve_rerank_candidates(
     sparse_k: int = 30,
     max_candidates: int = 50,
     term_boost: float = 0.25,
+    rrf_k: int = 60,
     vector_store: Optional[VectorStore] = None,
     lexical_retriever: Optional[BM25Retriever] = None,
 ) -> List[Tuple[Any, float]]:
@@ -200,11 +201,20 @@ def retrieve_rerank_candidates(
     if query_text.strip():
         dense_results = _apply_dense_term_boost(query_text, dense_results, term_boost=term_boost)
 
-    merged = list(dense_results)
     if lexical is not None and query_text.strip() and sparse_k > 0:
-        merged.extend(lexical.search(query_text, k=sparse_k))
+        lexical_results = lexical.search(query_text, k=sparse_k)
+        # Use rank fusion here as well so rerank candidates inherit a stable
+        # retrieval prior instead of mixing incomparable raw BM25 and dense scores.
+        fused = _rrf_fuse(
+            dense_results,
+            lexical_results,
+            k=max(dense_k + sparse_k, max_candidates),
+            rrf_k=rrf_k,
+        )
+    else:
+        fused = dense_results
 
-    deduped = _dedupe_results(merged)
+    deduped = _dedupe_results(fused)
     cleaned = _clean_rerank_pool(query_text, deduped)
     return cleaned[:max(max_candidates, 0)]
 

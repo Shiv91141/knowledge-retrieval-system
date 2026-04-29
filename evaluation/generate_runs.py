@@ -23,6 +23,10 @@ from retrieval.retrieve import (
 from retrieval.vector_store import VectorStore
 
 
+def _normalize_manifest_artifact_path(path: str | Path) -> str:
+    return str(Path(str(path).replace("\\", "/")))
+
+
 def _read_yaml(path: str | Path) -> dict[str, Any]:
     if yaml is None:
         return {}
@@ -149,6 +153,7 @@ def main() -> None:
     index_path = manifest.get("artifacts", {}).get("index_path")
     if not index_path:
         raise ValueError("Manifest does not contain artifacts.index_path")
+    index_path = _normalize_manifest_artifact_path(index_path)
 
     store = VectorStore()
     store.load_index(index_path)
@@ -225,6 +230,7 @@ def main() -> None:
                     sparse_k=args.rerank_sparse_k,
                     max_candidates=args.rerank_candidate_k,
                     term_boost=term_boost,
+                    rrf_k=rrf_k,
                     vector_store=store,
                     lexical_retriever=lexical,
                 )

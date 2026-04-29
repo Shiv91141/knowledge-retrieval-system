@@ -80,6 +80,10 @@ def _read_yaml(path: str | Path) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
+def _normalize_manifest_artifact_path(path: str | Path) -> str:
+    return str(Path(str(path).replace("\\", "/")))
+
+
 def _normalize_model_ref(value: str | Path) -> str:
     raw = str(value).strip()
     path_like = Path(raw)
@@ -143,6 +147,7 @@ def _init_retrieval_runtime(
     index_path = manifest.get("artifacts", {}).get("index_path")
     if not index_path:
         raise ValueError("Manifest does not contain artifacts.index_path")
+    index_path = _normalize_manifest_artifact_path(index_path)
 
     retrieval_cfg = app_config.get("retrieval", {}) if isinstance(app_config.get("retrieval"), dict) else {}
     embedding_model = (

@@ -26,6 +26,10 @@ from retrieval.retrieve import (
 from retrieval.vector_store import VectorStore
 
 
+def _normalize_manifest_artifact_path(path: str | Path) -> str:
+    return str(Path(str(path).replace("\\", "/")))
+
+
 def _load_manifest(path: Path) -> dict:
     with path.open("r", encoding="utf-8") as file:
         return json.load(file)
@@ -80,6 +84,7 @@ def main() -> None:
     index_path = manifest.get("artifacts", {}).get("index_path")
     if not index_path:
         raise ValueError("Manifest does not contain artifacts.index_path")
+    index_path = _normalize_manifest_artifact_path(index_path)
 
     store = VectorStore()
     store.load_index(index_path)
@@ -108,6 +113,10 @@ def main() -> None:
             dense_k=args.reranker_dense_k,
             sparse_k=args.reranker_sparse_k,
             max_candidates=args.reranker_top_k,
+            term_boost=0.25,
+            rrf_k=60,
+            vector_store=store,
+            lexical_retriever=lexical,
         )
         reranked_results = rerank_scored_documents(
             query=args.query,

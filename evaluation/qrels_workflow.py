@@ -13,8 +13,12 @@ from retrieval.retrieve import retrieve_top_k, set_lexical_retriever, set_vector
 from retrieval.vector_store import VectorStore
 
 
+def _normalize_manifest_artifact_path(path: str | Path) -> str:
+    return str(Path(str(path).replace("\\", "/")))
+
+
 def load_chunks_by_id(chunks_path: str | Path) -> dict[str, dict[str, Any]]:
-    file_path = Path(chunks_path)
+    file_path = Path(_normalize_manifest_artifact_path(chunks_path))
     chunks: dict[str, dict[str, Any]] = {}
     with file_path.open("r", encoding="utf-8") as file:
         for line_no, raw_line in enumerate(file, start=1):
@@ -54,6 +58,8 @@ def build_retrieval_context(
     chunks_path = manifest.get("artifacts", {}).get("chunks_path")
     if not index_path or not chunks_path:
         raise ValueError("Manifest must contain artifacts.index_path and artifacts.chunks_path")
+    index_path = _normalize_manifest_artifact_path(index_path)
+    chunks_path = _normalize_manifest_artifact_path(chunks_path)
 
     store = VectorStore()
     store.load_index(index_path)
@@ -162,7 +168,7 @@ def pool_query_candidates(
             top_k=top_k,
         )
         pooled["rerank"] = _results_to_ranked_docs(
-            [(doc, rerank_score) for doc, rerank_score, _ in reranked],
+            [(doc, final_score) for doc, final_score, _, _ in reranked],
             k=top_k,
         )
 

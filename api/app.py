@@ -34,6 +34,10 @@ _MODEL_CONFIG_PATH = os.getenv("MODEL_CONFIG_PATH", "configs/model.yaml")
 _MANIFEST_PATH = os.getenv("INDEX_MANIFEST_PATH", "data/processed/runs/latest_manifest.json")
 
 
+def _normalize_manifest_artifact_path(path: str | Path) -> str:
+    return str(Path(str(path).replace("\\", "/")))
+
+
 def _read_yaml(path: str) -> dict[str, Any]:
     if yaml is None:
         return {}
@@ -100,6 +104,7 @@ def _load_prebuilt_index(manifest_path: str) -> bool:
     index_path = manifest.get("artifacts", {}).get("index_path")
     if not index_path:
         return False
+    index_path = _normalize_manifest_artifact_path(index_path)
     _VECTOR_STORE.load_index(index_path)
     set_vector_store(_VECTOR_STORE)
     _LEXICAL_RETRIEVER.fit(_VECTOR_STORE.documents)
@@ -144,6 +149,10 @@ def query(request: QueryRequest):
             dense_k=_RERANKER_DENSE_K,
             sparse_k=_RERANKER_SPARSE_K,
             max_candidates=_RERANKER_TOP_K,
+            term_boost=_TERM_BOOST,
+            rrf_k=_RRF_K,
+            vector_store=_VECTOR_STORE,
+            lexical_retriever=_LEXICAL_RETRIEVER,
         )
         reranked_results = rerank_scored_documents(
             query=request.query,
