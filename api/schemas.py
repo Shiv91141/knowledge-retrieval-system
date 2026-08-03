@@ -2,8 +2,9 @@
 Request and response models for FastAPI.
 """
 
-from pydantic import BaseModel
 from typing import Optional
+
+from pydantic import BaseModel
 
 
 class QueryRequest(BaseModel):
@@ -26,3 +27,42 @@ class QueryResponse(BaseModel):
     query: str
     retrieved_docs: list[RetrievedDocument]
     answer: str
+
+
+class DocumentInfo(BaseModel):
+    id: str
+    file_name: str
+    extension: str
+    relative_path: str
+    size_bytes: int
+    uploaded_at_utc: str
+
+
+class DocumentListResponse(BaseModel):
+    documents: list[DocumentInfo]
+    total_documents: int
+
+
+class UploadDocumentResponse(BaseModel):
+    document: DocumentInfo
+    message: str
+
+
+class DeleteDocumentResponse(BaseModel):
+    document: DocumentInfo
+    message: str
+
+
+class ReindexResponse(BaseModel):
+    status: str
+    message: str
+
+
+class IndexStatusResponse(BaseModel):
+    state: str
+    last_started_at_utc: Optional[str] = None
+    last_completed_at_utc: Optional[str] = None
+    last_error: Optional[str] = None
+    active_run_dir: Optional[str] = None
+    manifest_path: Optional[str] = None
+    counts: Optional[dict] = None

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Knowledge Retrieval System</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Knowledge Retrieval System</p>
+        <h1>Search your technical corpus with evidence</h1>
+        <p class="subcopy">Upload documents, rebuild the knowledge base, and chat with retrieved context side by side.</p>
+      </div>
+      <div class="status-card">
+        <h2>Index Status</h2>
+        <p id="index-state">Loading...</p>
+        <p id="index-counts" class="muted"></p>
+        <button id="rebuild-btn" class="primary">Rebuild Index</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Documents</h2>
+          <button id="refresh-docs-btn" class="ghost">Refresh</button>
+        </div>
+        <form id="upload-form" class="upload-form">
+          <input id="file-input" type="file" name="file" accept=".pdf,.txt,.md,.markdown" required />
+          <button type="submit" class="primary">Upload</button>
+        </form>
+        <p id="upload-message" class="muted"></p>
+        <div id="documents-list" class="documents-list"></div>
+      </section>
+
+      <section class="panel chat-panel">
+        <div class="panel-head">
+          <h2>Chat</h2>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <textarea id="query-input" rows="4" placeholder="Ask a question about your indexed documents..." required></textarea>
+          <div class="chat-actions">
+            <label>
+              Top K
+              <input id="top-k-input" type="number" min="1" max="10" value="5" />
+            </label>
+            <button type="submit" class="primary">Ask</button>
+          </div>
+        </form>
+        <div id="answer-card" class="answer-card hidden">
+          <h3>Answer</h3>
+          <p id="answer-text"></p>
+        </div>
+        <div class="sources-wrap">
+          <div class="panel-head compact">
+            <h3>Retrieved Context</h3>
+          </div>
+          <div id="sources-list" class="sources-list"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
