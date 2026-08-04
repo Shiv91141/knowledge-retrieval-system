@@ -4,25 +4,11 @@ Evaluation module for ranking metrics (NDCG, MRR, etc.).
 
 from __future__ import annotations
 
-import math
 import re
-from typing import Iterable, Optional, Sequence
+from typing import Optional, Sequence
 
-
-def _dcg(relevances: list[float], k: int) -> float:
-    score = 0.0
-    for i, rel in enumerate(relevances[:k]):
-        if rel <= 0:
-            continue
-        score += (2.0 ** rel - 1.0) / math.log2(i + 2)
-    return score
-
-
-def _mean(values: Iterable[float]) -> float:
-    values = list(values)
-    if not values:
-        return 0.0
-    return float(sum(values) / len(values))
+from evaluation.metrics_core import dcg as _dcg
+from evaluation.metrics_core import mean as _mean
 
 
 def _dedupe_preserve_order(values: Sequence[int]) -> list[int]:

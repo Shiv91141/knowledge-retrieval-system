@@ -1,0 +1,36 @@
+.git
+.gitignore
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+*.md
+!README.md
+
+# Local virtual environments and caches
+venv/
+.venv/
+.venv310/
+.env
+.env.local
+
+# Research/training artifacts not needed to serve the app
+evaluation/label_dataset.json
+evaluation/run_*.txt
+experiments/reranker_cv/
+experiments/reranker_cv_pairwise/
+
+# Large runtime artifacts should be created inside the container or mounted in
+# at runtime, not baked into the image.
+data/embeddings/
+data/training/
+data/processed/
+models/
+*.log
+
+# Raw uploaded documents shouldn't be baked into the image;
+# they belong in a mounted volume / S3, not the container.
+data/raw/*
+!data/raw/.gitkeep

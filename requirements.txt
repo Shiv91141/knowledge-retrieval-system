@@ -1,20 +1,16 @@
-# API & serving 
+# API & serving
 fastapi==0.104.1
 uvicorn==0.24.0
 pydantic==2.5.0
 
-# Core ML
+# Core runtime ML dependencies
 torch>=2.2,<2.4
-transformers>=4.41,<5
 sentence-transformers>=2.7,<4
 huggingface_hub>=0.23,<1
 faiss-cpu==1.7.4
 
-# Fine-tuning
-peft==0.7.1
-
 # Utilities
 pyyaml==6.0.1
-pytest==7.4.3
 numpy>=1.24,<2.0
-pytrec_eval==0.5
+python-multipart==0.0.9
+pypdf==4.2.0

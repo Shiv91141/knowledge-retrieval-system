@@ -1,0 +1,7 @@
+-r requirements.txt
+
+# Training / evaluation dependencies
+transformers>=4.41,<5
+peft==0.7.1
+pytrec_eval==0.5
+pytest==7.4.3
