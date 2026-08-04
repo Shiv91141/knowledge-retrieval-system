@@ -12,7 +12,7 @@ from typing import Any
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-from evaluation.evaluate import DEFAULT_METRICS, _evaluate_run
+from evaluation.evaluate import DEFAULT_METRICS, evaluate_run as _evaluate_run
 from evaluation.trec_io import write_qrels, write_run
 from retrieval.embedder import EmbedderModel
 from retrieval.lexical_retriever import BM25Retriever

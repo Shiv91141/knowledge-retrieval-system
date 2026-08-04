@@ -12,6 +12,16 @@ const answerCard = document.getElementById('answer-card');
 const answerText = document.getElementById('answer-text');
 const sourcesList = document.getElementById('sources-list');
 
+function escapeHtml(value) {
+  const str = value === null || value === undefined ? '' : String(value);
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 async function fetchJson(url, options) {
   const response = await fetch(url, options);
   const data = await response.json().catch(() => ({}));
@@ -44,11 +54,11 @@ function renderDocuments(documents) {
     card.className = 'document-card';
     card.innerHTML = `
       <div class="panel-head compact">
-        <strong>${doc.file_name}</strong>
-        <button class="danger" data-id="${doc.id}">Delete</button>
+        <strong>${escapeHtml(doc.file_name)}</strong>
+        <button class="danger" data-id="${escapeHtml(doc.id)}">Delete</button>
       </div>
-      <p class="doc-meta">${doc.extension} · ${formatBytes(doc.size_bytes)} · ${doc.uploaded_at_utc}</p>
-      <p class="doc-meta">${doc.relative_path}</p>
+      <p class="doc-meta">${escapeHtml(doc.extension)} â€¢ ${formatBytes(doc.size_bytes)} â€¢ ${escapeHtml(doc.uploaded_at_utc)}</p>
+      <p class="doc-meta">${escapeHtml(doc.relative_path)}</p>
     `;
     card.querySelector('button').addEventListener('click', async () => {
       if (!confirm(`Delete ${doc.file_name}?`)) return;
@@ -73,9 +83,9 @@ function renderSources(docs) {
     const card = document.createElement('div');
     card.className = 'source-card';
     card.innerHTML = `
-      <p><strong>${doc.source || 'unknown source'}</strong></p>
-      <p class="source-meta">score: ${Number(doc.score).toFixed(4)}${doc.reranker_score !== null && doc.reranker_score !== undefined ? ` · reranker: ${Number(doc.reranker_score).toFixed(4)}` : ''}</p>
-      <p>${doc.content}</p>
+      <p><strong>${escapeHtml(doc.source || 'unknown source')}</strong></p>
+      <p class="source-meta">score: ${Number(doc.score).toFixed(4)}${doc.reranker_score !== null && doc.reranker_score !== undefined ? ` â€¢ reranker: ${Number(doc.reranker_score).toFixed(4)}` : ''}</p>
+      <p>${escapeHtml(doc.content)}</p>
     `;
     sourcesList.appendChild(card);
   }
@@ -90,7 +100,7 @@ async function loadIndexStatus() {
   const status = await fetchJson('/index/status');
   indexState.textContent = `State: ${status.state}`;
   if (status.counts) {
-    indexCounts.textContent = `${status.counts.num_documents || 0} docs · ${status.counts.num_chunks || 0} chunks`;
+    indexCounts.textContent = `${status.counts.num_documents || 0} docs â€¢ ${status.counts.num_chunks || 0} chunks`;
   } else {
     indexCounts.textContent = 'Index not built yet';
   }

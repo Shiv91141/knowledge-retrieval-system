@@ -3,11 +3,13 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
-import math
 from pathlib import Path
-from typing import Iterable
 
 from evaluation.trec_io import load_qrels, load_run
+from evaluation.metrics_core import mean as _mean
+from evaluation.metrics_core import dcg as _dcg
+from evaluation.metrics_core import precision_at_k as _precision_at_k_math
+from evaluation.metrics_core import recall_at_k as _recall_at_k_math
 
 DEFAULT_METRICS = [
     "map",
@@ -22,24 +24,8 @@ DEFAULT_METRICS = [
 ]
 
 
-def _mean(values: Iterable[float]) -> float:
-    materialized = list(values)
-    if not materialized:
-        return 0.0
-    return float(sum(materialized) / len(materialized))
-
-
 def _metric_key_for_pytrec(metric: str) -> str:
     return metric.replace(".", "_")
-
-
-def _dcg(relevances: list[int], k: int) -> float:
-    score = 0.0
-    for rank, rel in enumerate(relevances[:k], start=1):
-        if rel <= 0:
-            continue
-        score += (2**rel - 1) / math.log2(rank + 1)
-    return score
 
 
 def _sorted_run_docs(run_docs: dict[str, float]) -> list[tuple[str, float]]:
@@ -61,28 +47,24 @@ def _average_precision(sorted_docs: list[tuple[str, float]], qrels: dict[str, in
 
 def _precision_at_k(sorted_docs: list[tuple[str, float]], qrels: dict[str, int], k: int) -> float:
     relevant_docs = {doc_id for doc_id, rel in qrels.items() if int(rel) > 0}
-    if k <= 0:
-        return 0.0
     top_k = [doc_id for doc_id, _ in sorted_docs[:k]]
     hits = sum(1 for doc_id in top_k if doc_id in relevant_docs)
-    return hits / k
+    return _precision_at_k_math(hits, k)
 
 
 def _recall_at_k(sorted_docs: list[tuple[str, float]], qrels: dict[str, int], k: int) -> float:
     relevant_docs = {doc_id for doc_id, rel in qrels.items() if int(rel) > 0}
-    if not relevant_docs:
-        return 0.0
     top_k = [doc_id for doc_id, _ in sorted_docs[:k]]
     hits = sum(1 for doc_id in top_k if doc_id in relevant_docs)
-    return hits / len(relevant_docs)
+    return _recall_at_k_math(hits, len(relevant_docs))
 
 
 def _ndcg_cut_at_k(sorted_docs: list[tuple[str, float]], qrels: dict[str, int], k: int) -> float:
-    predicted_rels = [int(qrels.get(doc_id, 0)) for doc_id, _ in sorted_docs[:k]]
-    ideal_rels = sorted((int(rel) for rel in qrels.values() if int(rel) > 0), reverse=True)
-    dcg = _dcg(predicted_rels, k=k)
-    idcg = _dcg(ideal_rels, k=k)
-    return dcg / idcg if idcg > 0 else 0.0
+    predicted_rels = [float(qrels.get(doc_id, 0)) for doc_id, _ in sorted_docs[:k]]
+    ideal_rels = sorted((float(rel) for rel in qrels.values() if rel > 0), reverse=True)
+    actual = _dcg(predicted_rels, k=k)
+    ideal = _dcg(ideal_rels, k=k)
+    return actual / ideal if ideal > 0 else 0.0
 
 
 def _reciprocal_rank(sorted_docs: list[tuple[str, float]], qrels: dict[str, int]) -> float:
@@ -143,6 +125,11 @@ def _evaluate_run(
             for qid in qrels.keys()
         )
     return "pytrec_eval", aggregate
+
+
+# Public alias: training/run_reranker_cv.py needs this across module
+# boundaries, so expose it properly instead of importing a "private" name.
+evaluate_run = _evaluate_run
 
 
 def _discover_runs(run_dir: Path) -> list[Path]:

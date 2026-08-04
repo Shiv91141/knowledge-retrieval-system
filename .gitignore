@@ -17,13 +17,15 @@ env/
 # Data
 data/raw/*
 data/processed/*
-!data/processed/runs/
-!data/processed/runs/**
 data/embeddings/*
 data/training/*
 models/
 experiments/reranker_cv/
 experiments/reranker_cv_pairwise/
+experiments/reports/
+
+evaluation/label_dataset.json
+evaluation/run_*.txt
 
 # Logs
 *.log

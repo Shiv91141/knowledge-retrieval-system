@@ -318,7 +318,10 @@ def query(request: QueryRequest):
     """Process a query and return retrieved documents with answer."""
     if not _INDEX_READY:
         if not _load_prebuilt_index(_MANIFEST_PATH):
-            _build_index(_DATA_DIR)
+            raise HTTPException(
+                status_code=503,
+                detail="Index is not built yet. Call POST /index/rebuild and check /index/status before querying.",
+            )
 
     query_embedding = _EMBEDDER.embed(request.query)
     retrieval_k = request.top_k
