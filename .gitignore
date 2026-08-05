@@ -22,10 +22,8 @@ data/training/*
 models/
 experiments/reranker_cv/
 experiments/reranker_cv_pairwise/
-experiments/reports/
 
 evaluation/label_dataset.json
-evaluation/run_*.txt
 
 # Logs
 *.log
