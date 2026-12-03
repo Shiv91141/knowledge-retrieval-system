@@ -19,10 +19,13 @@ try:
 except Exception:  # pragma: no cover - optional dependency guard
     yaml = None
 from api.document_store import DocumentRegistry, IndexStatusStore, SUPPORTED_EXTENSIONS
+from api.github_import import GitHubImportError, import_repository_documents
 from .schemas import (
     DeleteDocumentResponse,
     DocumentInfo,
     DocumentListResponse,
+    GitHubImportRequest,
+    GitHubImportResponse,
     IndexStatusResponse,
     QueryRequest,
     QueryResponse,
@@ -277,6 +280,41 @@ def upload_document(file: UploadFile = File(...)) -> UploadDocumentResponse:
     return UploadDocumentResponse(
         document=_document_to_schema(stored),
         message="Document uploaded successfully. Rebuild the index to make it searchable.",
+    )
+
+
+@app.post("/documents/import/github", response_model=GitHubImportResponse)
+def import_github_documents(
+    request: GitHubImportRequest,
+    background_tasks: BackgroundTasks,
+) -> GitHubImportResponse:
+    try:
+        result = import_repository_documents(
+            registry=_DOCUMENT_REGISTRY,
+            repo_url=request.repo_url,
+            branch=request.branch,
+            paths=request.paths,
+            token=request.token,
+        )
+    except GitHubImportError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+    if _REBUILD_LOCK.acquire(blocking=False):
+        _INDEX_STATUS_STORE.write(
+            {
+                "state": "queued",
+                "last_started_at_utc": None,
+                "last_completed_at_utc": None,
+                "last_error": None,
+            }
+        )
+        background_tasks.add_task(_run_rebuild_job)
+
+    return GitHubImportResponse(
+        imported=result["imported"],
+        skipped=result["skipped"],
+        status="indexing",
+        limit_reached=result["limit_reached"],
     )
 
 

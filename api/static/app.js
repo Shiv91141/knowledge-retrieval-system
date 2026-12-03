@@ -1,6 +1,8 @@
 const docsList = document.getElementById('documents-list');
 const uploadForm = document.getElementById('upload-form');
 const uploadMessage = document.getElementById('upload-message');
+const githubImportForm = document.getElementById('github-import-form');
+const githubImportMessage = document.getElementById('github-import-message');
 const refreshDocsBtn = document.getElementById('refresh-docs-btn');
 const rebuildBtn = document.getElementById('rebuild-btn');
 const indexState = document.getElementById('index-state');
@@ -124,6 +126,43 @@ uploadForm.addEventListener('submit', async (event) => {
     await loadDocuments();
   } catch (error) {
     uploadMessage.textContent = error.message;
+  }
+});
+
+githubImportForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const repoUrl = document.getElementById('github-repo-url').value.trim();
+  const branch = document.getElementById('github-branch').value.trim();
+  const paths = document.getElementById('github-paths').value
+    .split(/[\n,]/)
+    .map(path => path.trim())
+    .filter(Boolean);
+  const tokenInput = document.getElementById('github-token');
+  const token = tokenInput.value;
+  if (!repoUrl) return;
+
+  githubImportMessage.textContent = 'Downloading and importing repository documents...';
+  try {
+    const result = await fetchJson('/documents/import/github', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        repo_url: repoUrl,
+        branch: branch || null,
+        paths: paths.length ? paths : null,
+        token: token || null,
+      }),
+    });
+    const skipped = result.skipped || {};
+    const skippedCount = Object.values(skipped).reduce((total, count) => total + Number(count || 0), 0);
+    const limitNote = result.limit_reached ? ' Import limit reached.' : '';
+    githubImportMessage.textContent = `Imported ${result.imported} file(s); skipped ${skippedCount}.${limitNote} Indexing started.`;
+    githubImportForm.reset();
+    await Promise.all([loadDocuments(), loadIndexStatus()]);
+  } catch (error) {
+    githubImportMessage.textContent = error.message;
+  } finally {
+    tokenInput.value = '';
   }
 });
 

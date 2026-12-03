@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Knowledge Retrieval System</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=github-import-v1" />
 </head>
 <body>
   <div class="page">
@@ -33,6 +33,29 @@
           <button type="submit" class="primary">Upload</button>
         </form>
         <p id="upload-message" class="muted"></p>
+        <div class="import-divider"><span>or</span></div>
+        <form id="github-import-form" class="github-import-form">
+          <label>
+            GitHub repository URL
+            <input id="github-repo-url" type="url" placeholder="https://github.com/owner/repository" required />
+          </label>
+          <div class="import-options">
+            <label>
+              Branch <span class="muted">(optional)</span>
+              <input id="github-branch" type="text" placeholder="Default branch" />
+            </label>
+            <label>
+              Paths <span class="muted">(optional)</span>
+              <input id="github-paths" type="text" placeholder="docs, guides/setup.md" />
+            </label>
+          </div>
+          <label>
+            Access token <span class="muted">(private repos only)</span>
+            <input id="github-token" type="password" autocomplete="off" placeholder="Used only for this import" />
+          </label>
+          <button type="submit" class="primary">Import from GitHub</button>
+        </form>
+        <p id="github-import-message" class="muted"></p>
         <div id="documents-list" class="documents-list"></div>
       </section>
 
@@ -64,6 +87,6 @@
     </main>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=github-import-v1"></script>
 </body>
 </html>
