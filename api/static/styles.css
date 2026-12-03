@@ -26,6 +26,7 @@ body {
 .eyebrow { text-transform: uppercase; letter-spacing: 0.12em; font-size: 12px; color: var(--accent); }
 h1 { margin: 8px 0 12px; font-size: clamp(32px, 4vw, 56px); line-height: 1.02; }
 .subcopy { max-width: 720px; color: var(--muted); font-size: 18px; }
+.workspace-notice { max-width: 720px; border-left: 3px solid var(--accent-2); padding: 8px 12px; color: var(--muted); background: rgba(255,250,244,0.7); }
 .status-card, .panel {
   background: rgba(255,250,244,0.92);
   border: 1px solid var(--line);

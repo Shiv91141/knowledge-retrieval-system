@@ -60,6 +60,7 @@ class GitHubImportResponse(BaseModel):
     skipped: dict[str, int]
     status: str
     limit_reached: bool = False
+    message: str
 
 
 class DeleteDocumentResponse(BaseModel):

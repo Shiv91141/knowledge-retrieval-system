@@ -168,6 +168,8 @@ def import_repository_documents(
     branch: str | None,
     paths: list[str] | None,
     token: str | None,
+    max_files: int = MAX_FILES_PER_IMPORT,
+    max_total_bytes: int = MAX_TOTAL_BYTES,
 ) -> dict[str, Any]:
     repository = parse_repository_url(repo_url)
     selected_branch = branch.strip() if branch else _default_branch(repository, token)
@@ -219,7 +221,9 @@ def import_repository_documents(
             if member.file_size > MAX_FILE_BYTES:
                 skipped["too_large"] += 1
                 continue
-            if imported >= MAX_FILES_PER_IMPORT or total_bytes + member.file_size > MAX_TOTAL_BYTES:
+            if imported >= min(max_files, MAX_FILES_PER_IMPORT) or total_bytes + member.file_size > min(
+                max_total_bytes, MAX_TOTAL_BYTES
+            ):
                 limit_reached = True
                 break
 

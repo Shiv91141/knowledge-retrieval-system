@@ -2,24 +2,27 @@
 FastAPI application for the knowledge retrieval system.
 """
 
-import os
-import socket
+import asyncio
 import json
-import threading
-from contextlib import asynccontextmanager
+import os
+import shutil
+import socket
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, List
 
-from fastapi import BackgroundTasks, FastAPI, File, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+
 try:
     import yaml
 except Exception:  # pragma: no cover - optional dependency guard
     yaml = None
-from api.document_store import DocumentRegistry, IndexStatusStore, SUPPORTED_EXTENSIONS
+from api.document_store import SUPPORTED_EXTENSIONS
 from api.github_import import GitHubImportError, import_repository_documents
+from api.workspaces import WorkspaceError, WorkspaceManager, WorkspaceState
 from .schemas import (
     DeleteDocumentResponse,
     DocumentInfo,
@@ -34,37 +37,17 @@ from .schemas import (
 )
 from ingestion.build_index import build_and_write_latest_manifest
 from retrieval.embedder import EmbedderModel
-from retrieval.lexical_retriever import BM25Retriever
 from retrieval.reranker import CrossEncoderReranker, rerank_scored_documents
-from retrieval.vector_store import VectorStore
 from retrieval.retrieve import (
     retrieve_rerank_candidates,
     retrieve_top_k,
-    set_lexical_retriever,
-    set_vector_store,
 )
 from generation.generate_answer import generate_answer
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    _sync_index_status_from_manifest()
-    yield
-
-
-app = FastAPI(title="Knowledge Retrieval System", lifespan=lifespan)
-
-_INDEX_READY = False
-_REBUILD_LOCK = threading.Lock()
 _APP_CONFIG_PATH = os.getenv("APP_CONFIG_PATH", "configs/app.yaml")
 _MODEL_CONFIG_PATH = os.getenv("MODEL_CONFIG_PATH", "configs/model.yaml")
-_MANIFEST_PATH = os.getenv("INDEX_MANIFEST_PATH", "data/processed/runs/latest_manifest.json")
-_DATA_DIR = os.getenv("DATA_DIR", "data/raw")
-_INDEX_OUTPUT_ROOT = os.getenv("INDEX_OUTPUT_ROOT", "data/processed/runs")
-_DOCUMENT_REGISTRY_PATH = os.getenv("DOCUMENT_REGISTRY_PATH", "data/processed/app_state/document_registry.json")
-_INDEX_STATUS_PATH = os.getenv("INDEX_STATUS_PATH", "data/processed/app_state/index_status.json")
+_WORKSPACE_ROOT = os.getenv("WORKSPACE_ROOT", "data/workspaces")
 _STATIC_DIR = Path(__file__).parent / "static"
-if _STATIC_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
 
 
@@ -144,51 +127,104 @@ _RERANKER_MODEL = (
 ) or "cross-encoder/ms-marco-MiniLM-L-12-v2"
 
 _EMBEDDER = EmbedderModel(model_name=_EMBED_MODEL)
-_VECTOR_STORE = VectorStore()
-_LEXICAL_RETRIEVER = BM25Retriever()
 _RERANKER = CrossEncoderReranker(model_name=_RERANKER_MODEL) if _RERANKER_ENABLED else None
-_DOCUMENT_REGISTRY = DocumentRegistry(_DATA_DIR, _DOCUMENT_REGISTRY_PATH)
-_INDEX_STATUS_STORE = IndexStatusStore(_INDEX_STATUS_PATH)
+_WORKSPACES = WorkspaceManager(_WORKSPACE_ROOT)
 
 
-def _build_index(data_dir: str) -> None:
-    global _INDEX_READY
-    run_dir = build_and_write_latest_manifest(
-        data_dir=data_dir,
-        output_root=_INDEX_OUTPUT_ROOT,
-        app_config=_APP_CONFIG_PATH,
-        model_config=_MODEL_CONFIG_PATH,
-    )
-    manifest_path = Path(_MANIFEST_PATH)
-    if not manifest_path.exists():
-        raise ValueError(f"Manifest was not generated: {manifest_path} (run: {run_dir})")
-    if not _load_prebuilt_index(str(manifest_path)):
-        raise ValueError("Failed to load newly built index artifacts.")
+async def _workspace_cleanup_loop() -> None:
+    while True:
+        await asyncio.sleep(_WORKSPACES.cleanup_interval_seconds)
+        _WORKSPACES.cleanup_expired()
 
 
-def _load_prebuilt_index(manifest_path: str) -> bool:
-    global _INDEX_READY
-    manifest = _load_manifest_payload(manifest_path)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    _WORKSPACES.purge_startup_workspaces()
+    cleanup_task = asyncio.create_task(_workspace_cleanup_loop())
+    try:
+        yield
+    finally:
+        cleanup_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await cleanup_task
+
+
+app = FastAPI(title="Knowledge Retrieval System", lifespan=lifespan)
+if _STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+
+
+def _raise_workspace_error(error: WorkspaceError) -> None:
+    raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+def _get_workspace(request: Request, response: Response) -> WorkspaceState:
+    try:
+        return _WORKSPACES.resolve(request, response)
+    except WorkspaceError as error:
+        _raise_workspace_error(error)
+
+
+def _load_workspace_index(workspace: WorkspaceState) -> bool:
+    manifest = _load_manifest_payload(workspace.manifest_path)
     if manifest is None:
         return False
     index_path = manifest.get("artifacts", {}).get("index_path")
     if not index_path:
         return False
-    index_path = _normalize_manifest_artifact_path(index_path)
-    _VECTOR_STORE.load_index(index_path)
-    set_vector_store(_VECTOR_STORE)
-    _LEXICAL_RETRIEVER.fit(_VECTOR_STORE.documents)
-    set_lexical_retriever(_LEXICAL_RETRIEVER)
-    _INDEX_READY = True
-    _sync_index_status_from_manifest()
+    from retrieval.vector_store import VectorStore
+
+    vector_store = VectorStore()
+    vector_store.load_index(_normalize_manifest_artifact_path(index_path))
+    lexical_retriever = workspace.lexical_retriever.__class__()
+    lexical_retriever.fit(vector_store.documents)
+    workspace.vector_store = vector_store
+    workspace.lexical_retriever = lexical_retriever
+    workspace.index_ready = True
+    _sync_workspace_status(workspace)
     return True
 
 
-def _sync_index_status_from_manifest(state: str | None = None, last_error: str | None = None) -> dict[str, Any]:
-    manifest = _load_manifest_payload(_MANIFEST_PATH)
-    current = _INDEX_STATUS_STORE.read()
+def _build_workspace_index(workspace: WorkspaceState) -> None:
+    previous_manifest = workspace.manifest_path.read_bytes() if workspace.manifest_path.exists() else None
+    run_dir = build_and_write_latest_manifest(
+        data_dir=str(workspace.root_dir),
+        output_root=str(workspace.runs_dir),
+        app_config=_APP_CONFIG_PATH,
+        model_config=_MODEL_CONFIG_PATH,
+        embedder=_EMBEDDER,
+    )
+    run_bytes = sum(path.stat().st_size for path in run_dir.rglob("*") if path.is_file())
+    manifest_bytes = workspace.manifest_path.stat().st_size if workspace.manifest_path.exists() else 0
+    if run_bytes + manifest_bytes > _WORKSPACES.max_index_bytes:
+        try:
+            shutil.rmtree(run_dir)
+        finally:
+            if previous_manifest is None:
+                workspace.manifest_path.unlink(missing_ok=True)
+            else:
+                workspace.manifest_path.write_bytes(previous_manifest)
+        raise ValueError(
+            f"Workspace index exceeds the configured limit of {_WORKSPACES.max_index_bytes} bytes."
+        )
+    if not workspace.manifest_path.exists():
+        raise ValueError(f"Manifest was not generated: {workspace.manifest_path} (run: {run_dir})")
+    if not _load_workspace_index(workspace):
+        raise ValueError("Failed to load newly built index artifacts.")
+    for previous_run in workspace.runs_dir.iterdir():
+        if previous_run.is_dir() and previous_run.resolve() != run_dir.resolve():
+            shutil.rmtree(previous_run)
+
+
+def _sync_workspace_status(
+    workspace: WorkspaceState,
+    state: str | None = None,
+    last_error: str | None = None,
+) -> dict[str, Any]:
+    manifest = _load_manifest_payload(workspace.manifest_path)
+    current = workspace.index_status.read()
     payload: dict[str, Any] = {
-        "manifest_path": _MANIFEST_PATH,
+        "manifest_path": str(workspace.manifest_path),
         "active_run_dir": None,
         "counts": None,
     }
@@ -199,46 +235,69 @@ def _sync_index_status_from_manifest(state: str | None = None, last_error: str |
         payload["counts"] = manifest.get("counts")
     if state is not None:
         payload["state"] = state
-    elif current.get("state") != "processing":
+    elif current.get("state") not in {"queued", "processing"}:
         payload["state"] = "ready" if manifest is not None else "idle"
     if last_error is not None:
         payload["last_error"] = last_error
-    _INDEX_STATUS_STORE.write(payload)
-    return _INDEX_STATUS_STORE.read()
+    workspace.index_status.write(payload)
+    return workspace.index_status.read()
 
 
-def _run_rebuild_job() -> None:
-    global _INDEX_READY
+def _run_rebuild_job(workspace: WorkspaceState) -> None:
+    with workspace.data_lock:
+        try:
+            workspace.index_ready = False
+            workspace.index_status.write(
+                {
+                    "state": "processing",
+                    "last_started_at_utc": _utc_now_iso(),
+                    "last_error": None,
+                }
+            )
+            _build_workspace_index(workspace)
+            workspace.index_status.write(
+                {
+                    "state": "ready",
+                    "last_completed_at_utc": _utc_now_iso(),
+                    "last_error": None,
+                }
+            )
+            _sync_workspace_status(workspace, state="ready")
+        except Exception as exc:
+            workspace.index_status.write(
+                {
+                    "state": "failed",
+                    "last_completed_at_utc": _utc_now_iso(),
+                    "last_error": str(exc),
+                }
+            )
+        finally:
+            _WORKSPACES.release_rebuild(workspace)
+
+
+def _queue_rebuild(workspace: WorkspaceState, background_tasks: BackgroundTasks) -> bool:
     try:
-        _INDEX_READY = False
-        _INDEX_STATUS_STORE.write(
-            {
-                "state": "processing",
-                "last_started_at_utc": _utc_now_iso(),
-                "last_error": None,
-            }
+        _WORKSPACES.acquire_rebuild(workspace)
+    except WorkspaceError as error:
+        if error.status_code == 409:
+            return False
+        _raise_workspace_error(error)
+    try:
+        workspace.index_status.write(
+            {"state": "queued", "last_started_at_utc": None, "last_completed_at_utc": None, "last_error": None}
         )
-        _build_index(_DATA_DIR)
-        _INDEX_STATUS_STORE.write(
-            {
-                "state": "ready",
-                "last_completed_at_utc": _utc_now_iso(),
-                "last_error": None,
-            }
-        )
-        _sync_index_status_from_manifest(state="ready")
-    except Exception as exc:
-        _INDEX_STATUS_STORE.write(
-            {
-                "state": "failed",
-                "last_completed_at_utc": _utc_now_iso(),
-                "last_error": str(exc),
-            }
-        )
+        background_tasks.add_task(_run_rebuild_job, workspace)
+    except Exception:
+        _WORKSPACES.release_rebuild(workspace)
         raise
-    finally:
-        if _REBUILD_LOCK.locked():
-            _REBUILD_LOCK.release()
+    return True
+
+
+def _upload_size(upload: UploadFile) -> int:
+    upload.file.seek(0, os.SEEK_END)
+    size = upload.file.tell()
+    upload.file.seek(0)
+    return int(size)
 
 
 @app.get("/")
@@ -249,37 +308,53 @@ def frontend() -> FileResponse:
     return FileResponse(index_file)
 
 
+@app.get("/health/live")
+def liveness_check() -> dict[str, str]:
+    """Process liveness check that does not create an anonymous workspace."""
+    return {"status": "healthy"}
+
+
 @app.get("/health")
-def health_check():
-    """Health check endpoint."""
-    status = _INDEX_STATUS_STORE.read()
-    return {
-        "status": "healthy",
-        "index_ready": _INDEX_READY,
-        "index_state": status.get("state", "idle"),
-        "document_count": len(_DOCUMENT_REGISTRY.list_documents()),
-    }
+def health_check(workspace: WorkspaceState = Depends(_get_workspace)) -> dict[str, Any]:
+    """Workspace-scoped health check."""
+    return {"status": "healthy", "index_ready": workspace.index_ready}
 
 
 @app.get("/documents", response_model=DocumentListResponse)
-def list_documents() -> DocumentListResponse:
-    documents = [_document_to_schema(doc) for doc in _DOCUMENT_REGISTRY.list_documents()]
+def list_documents(workspace: WorkspaceState = Depends(_get_workspace)) -> DocumentListResponse:
+    with workspace.data_lock:
+        documents = [_document_to_schema(doc) for doc in workspace.registry.list_documents()]
     return DocumentListResponse(documents=documents, total_documents=len(documents))
 
 
 @app.post("/documents/upload", response_model=UploadDocumentResponse)
-def upload_document(file: UploadFile = File(...)) -> UploadDocumentResponse:
+def upload_document(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    workspace: WorkspaceState = Depends(_get_workspace),
+) -> UploadDocumentResponse:
     extension = Path(file.filename or "").suffix.lower()
     if extension not in SUPPORTED_EXTENSIONS:
         allowed = ", ".join(sorted(SUPPORTED_EXTENSIONS))
         raise HTTPException(status_code=400, detail=f"Unsupported file type. Allowed: {allowed}")
     try:
-        stored = _DOCUMENT_REGISTRY.save_upload(file)
+        _WORKSPACES.check_rate_limit(workspace, "upload")
+        with workspace.data_lock:
+            _WORKSPACES.ensure_document_capacity(workspace, _upload_size(file))
+            stored = workspace.registry.save_upload(file)
+    except WorkspaceError as exc:
+        _raise_workspace_error(exc)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    started = _queue_rebuild(workspace, background_tasks)
+    message = (
+        "Document uploaded successfully. Index rebuild started in background."
+        if started
+        else "Document uploaded. A rebuild is already in progress."
+    )
     return UploadDocumentResponse(
         document=_document_to_schema(stored),
-        message="Document uploaded successfully. Rebuild the index to make it searchable.",
+        message=message,
     )
 
 
@@ -287,117 +362,137 @@ def upload_document(file: UploadFile = File(...)) -> UploadDocumentResponse:
 def import_github_documents(
     request: GitHubImportRequest,
     background_tasks: BackgroundTasks,
+    workspace: WorkspaceState = Depends(_get_workspace),
 ) -> GitHubImportResponse:
     try:
-        result = import_repository_documents(
-            registry=_DOCUMENT_REGISTRY,
-            repo_url=request.repo_url,
-            branch=request.branch,
-            paths=request.paths,
-            token=request.token,
-        )
+        _WORKSPACES.check_rate_limit(workspace, "import")
+        with workspace.data_lock:
+            remaining_documents, remaining_bytes = _WORKSPACES.ensure_document_capacity(workspace)
+            result = import_repository_documents(
+                registry=workspace.registry,
+                repo_url=request.repo_url,
+                branch=request.branch,
+                paths=request.paths,
+                token=request.token,
+                max_files=remaining_documents,
+                max_total_bytes=remaining_bytes,
+            )
+    except WorkspaceError as exc:
+        _raise_workspace_error(exc)
     except GitHubImportError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
-    if _REBUILD_LOCK.acquire(blocking=False):
-        _INDEX_STATUS_STORE.write(
-            {
-                "state": "queued",
-                "last_started_at_utc": None,
-                "last_completed_at_utc": None,
-                "last_error": None,
-            }
-        )
-        background_tasks.add_task(_run_rebuild_job)
+    _queue_rebuild(workspace, background_tasks)
 
     return GitHubImportResponse(
         imported=result["imported"],
         skipped=result["skipped"],
         status="indexing",
         limit_reached=result["limit_reached"],
+        message="Repeated imports add files again; duplicates are allowed.",
     )
 
 
 @app.delete("/documents/{document_id}", response_model=DeleteDocumentResponse)
-def delete_document(document_id: str) -> DeleteDocumentResponse:
-    removed = _DOCUMENT_REGISTRY.delete_document(document_id)
+def delete_document(
+    document_id: str,
+    background_tasks: BackgroundTasks,
+    workspace: WorkspaceState = Depends(_get_workspace),
+) -> DeleteDocumentResponse:
+    with workspace.data_lock:
+        removed = workspace.registry.delete_document(document_id)
     if removed is None:
         raise HTTPException(status_code=404, detail="Document not found")
+    started = _queue_rebuild(workspace, background_tasks)
+    message = (
+        "Document deleted successfully. Index rebuild started in background."
+        if started
+        else "Document deleted. A rebuild is already in progress."
+    )
     return DeleteDocumentResponse(
         document=_document_to_schema(removed),
-        message="Document deleted successfully. Rebuild the index to remove it from search.",
+        message=message,
     )
 
 
 @app.get("/index/status", response_model=IndexStatusResponse)
-def get_index_status() -> IndexStatusResponse:
-    status = _sync_index_status_from_manifest()
-    return IndexStatusResponse(**status)
+def get_index_status(workspace: WorkspaceState = Depends(_get_workspace)) -> IndexStatusResponse:
+    return IndexStatusResponse(**_sync_workspace_status(workspace))
 
 
 @app.post("/index/rebuild", response_model=ReindexResponse)
-def rebuild_index(background_tasks: BackgroundTasks) -> ReindexResponse:
-    if not _REBUILD_LOCK.acquire(blocking=False):
-        raise HTTPException(status_code=409, detail="Index rebuild is already in progress")
-    _INDEX_STATUS_STORE.write(
-        {
-            "state": "queued",
-            "last_started_at_utc": None,
-            "last_completed_at_utc": None,
-            "last_error": None,
-        }
-    )
-    background_tasks.add_task(_run_rebuild_job)
+def rebuild_index(
+    background_tasks: BackgroundTasks,
+    workspace: WorkspaceState = Depends(_get_workspace),
+) -> ReindexResponse:
+    try:
+        _WORKSPACES.check_rate_limit(workspace, "rebuild")
+    except WorkspaceError as exc:
+        _raise_workspace_error(exc)
+    if not _queue_rebuild(workspace, background_tasks):
+        raise HTTPException(status_code=409, detail="Index rebuild is already in progress for this workspace")
     return ReindexResponse(status="queued", message="Index rebuild started in background")
 
 
 @app.post("/query", response_model=QueryResponse)
-def query(request: QueryRequest):
+def query(
+    request: QueryRequest,
+    workspace: WorkspaceState = Depends(_get_workspace),
+):
     """Process a query and return retrieved documents with answer."""
-    if not _INDEX_READY:
-        if not _load_prebuilt_index(_MANIFEST_PATH):
-            raise HTTPException(
-                status_code=503,
-                detail="Index is not built yet. Call POST /index/rebuild and check /index/status before querying.",
-            )
+    try:
+        _WORKSPACES.check_rate_limit(workspace, "query")
+    except WorkspaceError as exc:
+        _raise_workspace_error(exc)
 
-    query_embedding = _EMBEDDER.embed(request.query)
-    retrieval_k = request.top_k
+    with workspace.data_lock:
+        if not workspace.index_ready:
+            status = workspace.index_status.read().get("state")
+            if status in {"queued", "processing"}:
+                raise HTTPException(status_code=503, detail="Index is building. Check /index/status and try again when ready.")
+            if not _load_workspace_index(workspace):
+                raise HTTPException(
+                    status_code=503,
+                    detail="Index is not built yet. Upload documents or call POST /index/rebuild first.",
+                )
 
-    results = retrieve_top_k(
-        query_embedding,
-        query_text=request.query,
-        k=retrieval_k,
-        strategy=_RETRIEVAL_STRATEGY,
-        candidate_multiplier=_CANDIDATE_MULTIPLIER,
-        term_boost=_TERM_BOOST,
-        source_max_chunks=_SOURCE_MAX_CHUNKS,
-        rrf_k=_RRF_K,
-    )
-
-    reranked_results = None
-    if _RERANKER is not None and request.query.strip():
-        rerank_candidates = retrieve_rerank_candidates(
-            query_embedding=query_embedding,
+        query_embedding = _EMBEDDER.embed(request.query)
+        results = retrieve_top_k(
+            query_embedding,
             query_text=request.query,
-            dense_k=_RERANKER_DENSE_K,
-            sparse_k=_RERANKER_SPARSE_K,
-            max_candidates=_RERANKER_TOP_K,
+            k=request.top_k,
+            strategy=_RETRIEVAL_STRATEGY,
+            candidate_multiplier=_CANDIDATE_MULTIPLIER,
             term_boost=_TERM_BOOST,
+            source_max_chunks=_SOURCE_MAX_CHUNKS,
             rrf_k=_RRF_K,
-            vector_store=_VECTOR_STORE,
-            lexical_retriever=_LEXICAL_RETRIEVER,
+            vector_store=workspace.vector_store,
+            lexical_retriever=workspace.lexical_retriever,
         )
-        reranked_results = rerank_scored_documents(
-            query=request.query,
-            results=rerank_candidates,
-            reranker=_RERANKER,
-            top_k=request.top_k,
-        )
-    if reranked_results is not None:
-        final_results = [(doc, final_score, retrieval_score, reranker_score) for doc, final_score, retrieval_score, reranker_score in reranked_results]
-    else:
-        final_results = [(doc, score, None, None) for doc, score in results[: request.top_k]]
+
+        reranked_results = None
+        if _RERANKER is not None and request.query.strip():
+            rerank_candidates = retrieve_rerank_candidates(
+                query_embedding=query_embedding,
+                query_text=request.query,
+                dense_k=_RERANKER_DENSE_K,
+                sparse_k=_RERANKER_SPARSE_K,
+                max_candidates=_RERANKER_TOP_K,
+                term_boost=_TERM_BOOST,
+                rrf_k=_RRF_K,
+                vector_store=workspace.vector_store,
+                lexical_retriever=workspace.lexical_retriever,
+            )
+            reranked_results = rerank_scored_documents(
+                query=request.query,
+                results=rerank_candidates,
+                reranker=_RERANKER,
+                top_k=request.top_k,
+            )
+        if reranked_results is not None:
+            final_results = [(doc, final_score, retrieval_score, reranker_score) for doc, final_score, retrieval_score, reranker_score in reranked_results]
+        else:
+            final_results = [(doc, score, None, None) for doc, score in results[: request.top_k]]
 
     retrieved_docs: List[dict] = []
     context_parts: List[str] = []

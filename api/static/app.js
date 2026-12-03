@@ -13,6 +13,7 @@ const topKInput = document.getElementById('top-k-input');
 const answerCard = document.getElementById('answer-card');
 const answerText = document.getElementById('answer-text');
 const sourcesList = document.getElementById('sources-list');
+let workspaceReady;
 
 function escapeHtml(value) {
   const str = value === null || value === undefined ? '' : String(value);
@@ -25,6 +26,7 @@ function escapeHtml(value) {
 }
 
 async function fetchJson(url, options) {
+  if (workspaceReady) await workspaceReady;
   const response = await fetch(url, options);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -32,6 +34,16 @@ async function fetchJson(url, options) {
   }
   return data;
 }
+
+async function initializeWorkspace() {
+  const response = await fetch('/health');
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.detail || data.message || 'Could not initialize a workspace');
+  }
+}
+
+workspaceReady = initializeWorkspace();
 
 function formatBytes(bytes) {
   if (!bytes && bytes !== 0) return '';
@@ -156,7 +168,7 @@ githubImportForm.addEventListener('submit', async (event) => {
     const skipped = result.skipped || {};
     const skippedCount = Object.values(skipped).reduce((total, count) => total + Number(count || 0), 0);
     const limitNote = result.limit_reached ? ' Import limit reached.' : '';
-    githubImportMessage.textContent = `Imported ${result.imported} file(s); skipped ${skippedCount}.${limitNote} Indexing started.`;
+    githubImportMessage.textContent = `Imported ${result.imported} file(s); skipped ${skippedCount}.${limitNote} ${result.message || 'Indexing started.'}`;
     githubImportForm.reset();
     await Promise.all([loadDocuments(), loadIndexStatus()]);
   } catch (error) {
@@ -203,9 +215,12 @@ chatForm.addEventListener('submit', async (event) => {
   }
 });
 
-Promise.all([loadDocuments(), loadIndexStatus()]).catch(error => {
-  console.error(error);
-});
+workspaceReady
+  .then(() => Promise.all([loadDocuments(), loadIndexStatus()]))
+  .catch(error => {
+    indexState.textContent = error.message;
+    console.error(error);
+  });
 setInterval(() => {
   loadIndexStatus().catch(() => {});
 }, 5000);

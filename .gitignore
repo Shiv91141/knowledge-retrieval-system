@@ -19,6 +19,8 @@ data/raw/*
 data/processed/*
 data/embeddings/*
 data/training/*
+data/workspaces/*
+!data/workspaces/.gitkeep
 models/
 experiments/reranker_cv/
 experiments/reranker_cv_pairwise/
