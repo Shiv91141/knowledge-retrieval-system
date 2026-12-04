@@ -62,6 +62,7 @@ def build_artifacts(
     output_root: Path,
     app_config_path: Path,
     model_config_path: Path,
+    embedder: EmbedderModel | None = None,
 ) -> Path:
     app_config = _read_yaml(app_config_path)
     model_config = _read_yaml(model_config_path)
@@ -116,7 +117,8 @@ def build_artifacts(
     if not texts:
         raise ValueError("No chunks produced from ingestion input.")
 
-    embedder = EmbedderModel(model_name=model_name)
+    if embedder is None:
+        embedder = EmbedderModel(model_name=model_name)
     embeddings = embedder.embed_batch(texts)
 
     vector_store = VectorStore()
@@ -173,6 +175,7 @@ def build_and_write_latest_manifest(
     output_root: str = "data/processed/runs",
     app_config: str = "configs/app.yaml",
     model_config: str = "configs/model.yaml",
+    embedder: EmbedderModel | None = None,
 ) -> Path:
     """Convenience wrapper used by API fallback paths."""
     return build_artifacts(
@@ -180,6 +183,7 @@ def build_and_write_latest_manifest(
         output_root=Path(output_root),
         app_config_path=Path(app_config),
         model_config_path=Path(model_config),
+        embedder=embedder,
     )
 
 

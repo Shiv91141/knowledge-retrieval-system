@@ -48,6 +48,21 @@ class UploadDocumentResponse(BaseModel):
     message: str
 
 
+class GitHubImportRequest(BaseModel):
+    repo_url: str
+    branch: Optional[str] = None
+    paths: Optional[list[str]] = None
+    token: Optional[str] = None
+
+
+class GitHubImportResponse(BaseModel):
+    imported: int
+    skipped: dict[str, int]
+    status: str
+    limit_reached: bool = False
+    message: str
+
+
 class DeleteDocumentResponse(BaseModel):
     document: DocumentInfo
     message: str

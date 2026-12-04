@@ -27,6 +27,7 @@ experiments/reranker_cv_pairwise/
 data/embeddings/
 data/training/
 data/processed/
+data/workspaces/
 models/
 *.log
 

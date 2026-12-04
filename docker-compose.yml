@@ -2,14 +2,23 @@ services:
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "8000:7860"
     environment:
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-all-MiniLM-L6-v2}
+      WORKSPACE_ROOT: /app/data/workspaces
+      WORKSPACE_COOKIE_SECURE: ${WORKSPACE_COOKIE_SECURE:-false}
+      WORKSPACE_MAX_ACTIVE: ${WORKSPACE_MAX_ACTIVE:-5}
+      WORKSPACE_MAX_DOCUMENTS: ${WORKSPACE_MAX_DOCUMENTS:-100}
+      WORKSPACE_MAX_SOURCE_BYTES: ${WORKSPACE_MAX_SOURCE_BYTES:-104857600}
+      WORKSPACE_MAX_INDEX_BYTES: ${WORKSPACE_MAX_INDEX_BYTES:-524288000}
+      WORKSPACE_MAX_REQUESTS_PER_IP_PER_MINUTE: ${WORKSPACE_MAX_REQUESTS_PER_IP_PER_MINUTE:-120}
+      WORKSPACE_MAX_CREATIONS_PER_IP: ${WORKSPACE_MAX_CREATIONS_PER_IP:-3}
+      WORKSPACE_MAX_CONCURRENT_REBUILDS: ${WORKSPACE_MAX_CONCURRENT_REBUILDS:-1}
+      WORKSPACE_TTL_SECONDS: ${WORKSPACE_TTL_SECONDS:-3600}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}
     volumes:
-      # Persist uploaded documents and the built index across container
-      # restarts. This is a local-disk volume for now — swap for S3 later
-      # (see roadmap doc, phase 4) once this moves off a single EC2 box.
+      # Workspace files are temporary and are cleared when the API starts.
       - rag_data:/app/data
     restart: unless-stopped
 
