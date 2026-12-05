@@ -2,6 +2,10 @@
 
 A comprehensive system for document ingestion, dense/hybrid vector retrieval, and answer generation.
 
+## Demo
+
+[Watch the demo video](https://drive.google.com/file/d/113v7MG9ocW4sAmCLCaaGzPAS6uKReiAV/view)
+
 ## Features
 
 - **Document Ingestion**: Load and process PDFs, markdown, and text files
